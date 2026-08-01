@@ -1,0 +1,43 @@
+commit 6081c5cad09068c5fb7fbb4355c681570ceca0d0
+Author: cwdot <cww.devo@gmail.com>
+Date:   Sat Jun 20 13:28:38 2026 -0500
+
+    feat: customize names
+
+diff --git a/ecowitt2mqtt/config.py b/ecowitt2mqtt/config.py
+index ef64da9..250d509 100644
+--- a/ecowitt2mqtt/config.py
++++ b/ecowitt2mqtt/config.py
+@@ -142,6 +142,7 @@ class Config(BaseModel):
+     hass_discovery: bool = False
+     hass_discovery_prefix: str = DEFAULT_HASS_DISCOVERY_PREFIX
+     hass_entity_id_prefix: str | None = None
++    sensor_name_map: dict[str, str] = {}
+ 
+     # Optional HTTP parameters:
+     endpoint: str = DEFAULT_ENDPOINT
+diff --git a/ecowitt2mqtt/const.py b/ecowitt2mqtt/const.py
+index 212e34b..13244d4 100644
+--- a/ecowitt2mqtt/const.py
++++ b/ecowitt2mqtt/const.py
+@@ -45,6 +45,7 @@ CONF_OUTPUT_UNIT_TEMPERATURE: Final = "output_unit_temperature"
+ CONF_PORT: Final = "port"
+ CONF_PRECISION: Final = "precision"
+ CONF_RAW_DATA: Final = "raw_data"
++CONF_SENSOR_NAME_MAP: Final = "sensor_name_map"
+ CONF_VERBOSE: Final = "verbose"
+ 
+ # Data points (glob):
+diff --git a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
+index ab06848..ad23847 100644
+--- a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
++++ b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
+@@ -511,7 +511,7 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+                 sw_version=device.station_type,
+             ),
+             json_attributes_topic=f"{base_topic}/attributes",
+-            name=payload_key,
++            name=self._config.sensor_name_map.get(payload_key, payload_key),
+             retain=self._config.mqtt_retain,
+             state_topic=f"{base_topic}/state",
+             unique_id=f"{device.unique_id}_{payload_key}",
