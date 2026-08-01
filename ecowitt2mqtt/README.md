@@ -1,15 +1,11 @@
 # Home Assistant Add-on: ecowitt2mqtt
 
-[![GitHub Release][releases-shield]][releases]
 ![Project Stage][project-stage-shield]
 [![License][license-shield]](LICENSE)
 
 ![Supports aarch64 Architecture][aarch64-shield]
 ![Supports amd64 Architecture][amd64-shield]
-![Supports armhf Architecture][armhf-shield]
 
-[![Github Actions][github-actions-shield]][github-actions]
-![Project Maintenance][maintenance-shield]
 [![GitHub Activity][commits-shield]][commits]
 
 [![Community Forum][forum-shield]][forum]
@@ -245,24 +241,15 @@ SOFTWARE.
 
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
-[armhf-shield]: https://img.shields.io/badge/armhf-yes-green.svg
 [bachya]: https://github.com/bachya
 [commits-shield]: https://img.shields.io/github/commit-activity/y/Kilowatt-W/ecowitt2mqtt-addon.svg
-[commits]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/commits/main
+[commits]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/commits/master
 [contributors]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/graphs/contributors
 [discord-ha]: https://discord.gg/c5DvZ4e
-[discord-shield]: https://img.shields.io/discord/478094546522079232.svg
-[dockerhub]: https://hub.docker.com/r/Kilowatt-W/ecowitt2mqtt-addon
 [ecowitt]: http://www.ecowitt.com
 [forum-shield]: https://img.shields.io/badge/community-forum-brightgreen.svg
 [forum]: https://community.home-assistant.io/t/ecowitt2mqtt-send-data-from-an-ecowitt-device-to-mqtt
-[github-actions-shield]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/actions/workflows/builder.yaml/badge.svg?branch=main
-[github-actions]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/actions
 [issue]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/issues
 [license-shield]: https://img.shields.io/github/license/Kilowatt-W/ecowitt2mqtt-addon.svg
-[maintenance-shield]: https://img.shields.io/maintenance/yes/2023.svg
 [project-stage-shield]: https://img.shields.io/badge/project%20stage-production%20ready-brightgreen.svg
 [reddit]: https://reddit.com/r/homeassistant
-[releases-shield]: https://img.shields.io/github/release/Kilowatt-W/ecowitt2mqtt-addon.svg
-[releases]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon/releases
-[repository]: https://github.com/Kilowatt-W/ecowitt2mqtt-addon
