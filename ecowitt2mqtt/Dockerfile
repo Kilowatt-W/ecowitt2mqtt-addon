@@ -31,6 +31,7 @@ RUN apk add --no-cache --virtual build-dependencies \
     && pip3 install --no-cache-dir --upgrade pip setuptools wheel \
     && pip3 install --no-cache-dir cryptography==${CRYPTOGRAPHY_VERSION} \
     && pip3 install --no-cache-dir /tmp/ecowitt2mqtt-src \
+    && pip3 install --no-cache-dir --upgrade "uvloop>=0.22.1" \
     && rm -rf /tmp/ecowitt2mqtt-src \
     && apk del build-dependencies
 
