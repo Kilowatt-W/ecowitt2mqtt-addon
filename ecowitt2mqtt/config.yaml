@@ -56,4 +56,4 @@ services:
   - "mqtt:want"
 slug: ecowitt2mqtt
 url: "https://github.com/Kilowatt-W/ecowitt2mqtt-addon/tree/master/ecowitt2mqtt"
-version: "2026.01.0-wk1"
+version: "2026.08.0"
