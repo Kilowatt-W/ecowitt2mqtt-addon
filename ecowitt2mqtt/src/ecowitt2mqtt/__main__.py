@@ -17,9 +17,11 @@ from ecowitt2mqtt.const import (
     CONF_DIAGNOSTICS,
     CONF_DISABLE_CALCULATED_DATA,
     CONF_ENDPOINT,
+    CONF_GATEWAY_HOST,
     CONF_HASS_DISCOVERY,
     CONF_HASS_DISCOVERY_PREFIX,
     CONF_HASS_ENTITY_ID_PREFIX,
+    CONF_HASS_EXPIRE_AFTER,
     CONF_INPUT_DATA_FORMAT,
     CONF_INPUT_UNIT_SYSTEM,
     CONF_LOCALE,
@@ -42,6 +44,7 @@ from ecowitt2mqtt.const import (
     CONF_PORT,
     CONF_PRECISION,
     CONF_RAW_DATA,
+    CONF_SENSOR_NAME_MAP,
     CONF_VERBOSE,
     DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE,
     DEFAULT_ENDPOINT,
@@ -55,9 +58,11 @@ from ecowitt2mqtt.const import (
     ENV_DIAGNOSTICS,
     ENV_DISABLE_CALCULATED_DATA,
     ENV_ENDPOINT,
+    ENV_GATEWAY_HOST,
     ENV_HASS_DISCOVERY,
     ENV_HASS_DISCOVERY_PREFIX,
     ENV_HASS_ENTITY_ID_PREFIX,
+    ENV_HASS_EXPIRE_AFTER,
     ENV_INPUT_DATA_FORMAT,
     ENV_INPUT_UNIT_SYSTEM,
     ENV_LOCALE,
@@ -80,6 +85,7 @@ from ecowitt2mqtt.const import (
     ENV_PORT,
     ENV_PRECISION,
     ENV_RAW_DATA,
+    ENV_SENSOR_NAME_MAP,
     ENV_VERBOSE,
     UnitSystem,
     __version__,
@@ -96,9 +102,11 @@ ENV_VAR_TO_CONF_MAP = {
     ENV_DIAGNOSTICS: CONF_DIAGNOSTICS,
     ENV_DISABLE_CALCULATED_DATA: CONF_DISABLE_CALCULATED_DATA,
     ENV_ENDPOINT: CONF_ENDPOINT,
+    ENV_GATEWAY_HOST: CONF_GATEWAY_HOST,
     ENV_HASS_DISCOVERY: CONF_HASS_DISCOVERY,
     ENV_HASS_DISCOVERY_PREFIX: CONF_HASS_DISCOVERY_PREFIX,
     ENV_HASS_ENTITY_ID_PREFIX: CONF_HASS_ENTITY_ID_PREFIX,
+    ENV_HASS_EXPIRE_AFTER: CONF_HASS_EXPIRE_AFTER,
     ENV_LOCALE: CONF_LOCALE,
     ENV_INPUT_DATA_FORMAT: CONF_INPUT_DATA_FORMAT,
     ENV_INPUT_UNIT_SYSTEM: CONF_INPUT_UNIT_SYSTEM,
@@ -123,6 +131,7 @@ ENV_VAR_TO_CONF_MAP = {
     ENV_PORT: CONF_PORT,
     ENV_PRECISION: CONF_PRECISION,
     ENV_RAW_DATA: CONF_RAW_DATA,
+    ENV_SENSOR_NAME_MAP: CONF_SENSOR_NAME_MAP,
     ENV_VERBOSE: CONF_VERBOSE,
 }
 
@@ -207,6 +216,15 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
         metavar=CONF_ENDPOINT,
     )
     parser.add_argument(
+        "--gateway-host",
+        dest=CONF_GATEWAY_HOST,
+        help=(
+            "The hostname or IP address of the gateway, polled for the soil channel "
+            "names used in Home Assistant entity names"
+        ),
+        metavar=CONF_GATEWAY_HOST,
+    )
+    parser.add_argument(
         "--hass-discovery",
         action="store_true",
         dest=CONF_HASS_DISCOVERY,
@@ -229,6 +247,12 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
             "Example: A prefix of 'prefix' will prepend 'prefix_' to entity IDs"
         ),
         metavar=CONF_HASS_ENTITY_ID_PREFIX,
+    )
+    parser.add_argument(
+        "--hass-expire-after",
+        dest=CONF_HASS_EXPIRE_AFTER,
+        help="Seconds without an update before Home Assistant sensor values expire",
+        metavar=CONF_HASS_EXPIRE_AFTER,
     )
     parser.add_argument(
         "--input-data-format",

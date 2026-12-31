@@ -16,6 +16,7 @@ from ecowitt2mqtt.const import (
     CONF_CONFIG,
     CONF_DEFAULT_BATTERY_STRATEGY,
     CONF_GATEWAYS,
+    CONF_HASS_EXPIRE_AFTER,
     CONF_MQTT_BROKER,
     CONF_MQTT_PASSWORD,
     CONF_MQTT_TOPIC,
@@ -30,6 +31,7 @@ from ecowitt2mqtt.const import (
     CONF_OUTPUT_UNIT_TEMPERATURE,
     CONF_PORT,
     CONF_PRECISION,
+    CONF_SENSOR_NAME_MAP,
     CONF_VERBOSE,
     ENV_BATTERY_OVERRIDES,
     UnitOfAccumulatedPrecipitation,
@@ -590,6 +592,26 @@ def test_precision() -> None:
     assert configs.default_config.precision == 2
 
 
+@pytest.mark.parametrize("value", [1, "1", 3600, "3600"])
+def test_hass_expire_after_valid(value: int | str) -> None:
+    """Test configuring the optional positive Home Assistant expiration."""
+    configs = Configs(TEST_CONFIG_JSON | {CONF_HASS_EXPIRE_AFTER: value})
+    assert configs.default_config.hass_expire_after == int(value)
+
+
+def test_hass_expire_after_none() -> None:
+    """Test explicit None preserves the default sensor behavior."""
+    configs = Configs(TEST_CONFIG_JSON | {CONF_HASS_EXPIRE_AFTER: None})
+    assert configs.default_config.hass_expire_after is None
+
+
+@pytest.mark.parametrize("value", [0, -1, "0", "-1", "invalid", 1.5, True])
+def test_hass_expire_after_invalid(value: Any) -> None:
+    """Test rejecting invalid Home Assistant expiration values."""
+    with pytest.raises(ConfigError):
+        _ = Configs(TEST_CONFIG_JSON | {CONF_HASS_EXPIRE_AFTER: value})
+
+
 @pytest.mark.parametrize(
     "config,is_valid",
     (
@@ -607,6 +629,42 @@ def test_port(config: dict[str, Any], is_valid: bool) -> None:
         is_valid: Whether the configuration is valid.
     """
     if not is_valid:
+        with pytest.raises(ConfigError):
+            _ = Configs(config)
+
+
+@pytest.mark.parametrize(
+    "value,sensor_name_map",
+    [
+        (
+            {"soil_ec_ad2": "Garden Soil EC", "tempin": "Indoor Temp"},
+            {"soil_ec_ad2": "Garden Soil EC", "tempin": "Indoor Temp"},
+        ),
+        (
+            "soil_ec_ad2=Garden Soil EC;tempin=Indoor Temp",
+            {"soil_ec_ad2": "Garden Soil EC", "tempin": "Indoor Temp"},
+        ),
+        ("tempin=Indoor=Temp", {"tempin": "Indoor=Temp"}),
+        ("tempin", None),
+        ("tempin=", None),
+        ("=Indoor Temp", None),
+        ("tempin=Indoor Temp;", None),
+    ],
+)
+def test_sensor_name_map(
+    value: dict[str, str] | str, sensor_name_map: dict[str, str] | None
+) -> None:
+    """Test parsing a sensor name map from a config file or an environment variable.
+
+    Args:
+        value: A value to use for the configuration option.
+        sensor_name_map: The expected sensor name map (None if invalid).
+    """
+    config = TEST_CONFIG_JSON | {CONF_SENSOR_NAME_MAP: value}
+    if sensor_name_map is not None:
+        configs = Configs(config)
+        assert configs.default_config.sensor_name_map == sensor_name_map
+    else:
         with pytest.raises(ConfigError):
             _ = Configs(config)
 

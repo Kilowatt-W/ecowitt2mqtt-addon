@@ -143,7 +143,9 @@ class Config(BaseModel):
     hass_discovery: bool = False
     hass_discovery_prefix: str = DEFAULT_HASS_DISCOVERY_PREFIX
     hass_entity_id_prefix: str | None = None
+    gateway_host: str | None = None
     sensor_name_map: dict[str, str] = {}
+    hass_expire_after: int | None = None
 
     # Optional HTTP parameters:
     endpoint: str = DEFAULT_ENDPOINT
@@ -268,6 +270,22 @@ class Config(BaseModel):
         validate_boolean
     )
 
+    @field_validator("hass_expire_after", mode="before")
+    @classmethod
+    def validate_hass_expire_after(cls, value: int | str | None) -> int | None:
+        """Validate the optional positive Home Assistant sensor expiration."""
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            raise ValueError("hass_expire_after must be a positive integer")
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError) as err:
+            raise ValueError("hass_expire_after must be a positive integer") from err
+        if parsed <= 0 or str(value).strip() != str(parsed):
+            raise ValueError("hass_expire_after must be a positive integer")
+        return parsed
+
     @model_validator(mode="before")
     @classmethod
     def validate_mqtt_auth(cls, data: dict[str, Any]) -> dict[str, Any]:
@@ -299,6 +317,32 @@ class Config(BaseModel):
     validate_port = field_validator("port", mode="before")(validate_port)
 
     validate_raw_data = field_validator("raw_data", mode="before")(validate_boolean)
+
+    @field_validator("sensor_name_map", mode="before")
+    @classmethod
+    def validate_sensor_name_map(cls, value: dict[str, str] | str) -> dict[str, str]:
+        """Validate that the sensor name map is valid.
+
+        Args:
+            value: The sensor name map (a semicolon-delimited key=value string when
+                provided via environment variable).
+
+        Returns:
+            The parsed sensor name map in a dictionary.
+
+        Raises:
+            ValueError: Raises if the sensor name map is invalid.
+        """
+        if isinstance(value, dict):
+            return value
+
+        sensor_name_map = {}
+        for assignment in value.split(";"):
+            key, separator, name = assignment.partition("=")
+            if not (key and separator and name):
+                raise ValueError(f"invalid sensor name map: {value}")
+            sensor_name_map[key] = name
+        return sensor_name_map
 
     @model_validator(mode="before")
     @classmethod
