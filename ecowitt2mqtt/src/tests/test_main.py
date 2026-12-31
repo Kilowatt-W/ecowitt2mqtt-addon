@@ -10,6 +10,7 @@ import pytest
 from ecowitt2mqtt.__main__ import get_cli_arguments, get_env_vars, main
 from ecowitt2mqtt.config import ConfigError, Configs
 from ecowitt2mqtt.const import (
+    CONF_FIRMWARE_UPDATE_CHECK,
     CONF_GATEWAY_HOST,
     CONF_HASS_EXPIRE_AFTER,
     CONF_MQTT_BROKER,
@@ -31,11 +32,13 @@ def test_get_cli_arguments() -> None:
             "127.0.0.1",
             "--mqtt-topic",
             "Test",
+            "--firmware-update-check",
             "--gateway-host",
             "192.168.1.2",
         ]
     )
     assert cli_arguments == {
+        CONF_FIRMWARE_UPDATE_CHECK: True,
         CONF_GATEWAY_HOST: "192.168.1.2",
         CONF_MQTT_BROKER: "127.0.0.1",
         CONF_MQTT_TOPIC: "Test",

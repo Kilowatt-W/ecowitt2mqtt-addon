@@ -75,6 +75,9 @@ fi
 if bashio::config.has_value 'hass_discovery_prefix'; then
   ADDL_CONFIG_OPTIONS+=(--hass-discovery-prefix="$(bashio::config 'hass_discovery_prefix')")
 fi
+if bashio::config.true 'firmware_update_check'; then
+  ADDL_CONFIG_OPTIONS+=(--firmware-update-check)
+fi
 if bashio::config.has_value 'gateway_host'; then
   ADDL_CONFIG_OPTIONS+=(--gateway-host="$(bashio::config 'gateway_host')")
 fi

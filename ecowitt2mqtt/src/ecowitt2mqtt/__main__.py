@@ -17,6 +17,7 @@ from ecowitt2mqtt.const import (
     CONF_DIAGNOSTICS,
     CONF_DISABLE_CALCULATED_DATA,
     CONF_ENDPOINT,
+    CONF_FIRMWARE_UPDATE_CHECK,
     CONF_GATEWAY_HOST,
     CONF_HASS_DISCOVERY,
     CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
@@ -61,6 +62,7 @@ from ecowitt2mqtt.const import (
     ENV_DIAGNOSTICS,
     ENV_DISABLE_CALCULATED_DATA,
     ENV_ENDPOINT,
+    ENV_FIRMWARE_UPDATE_CHECK,
     ENV_GATEWAY_HOST,
     ENV_HASS_DISCOVERY,
     ENV_HASS_DISCOVERY_DISPLAY_PRECISION,
@@ -108,6 +110,7 @@ ENV_VAR_TO_CONF_MAP = {
     ENV_DIAGNOSTICS: CONF_DIAGNOSTICS,
     ENV_DISABLE_CALCULATED_DATA: CONF_DISABLE_CALCULATED_DATA,
     ENV_ENDPOINT: CONF_ENDPOINT,
+    ENV_FIRMWARE_UPDATE_CHECK: CONF_FIRMWARE_UPDATE_CHECK,
     ENV_GATEWAY_HOST: CONF_GATEWAY_HOST,
     ENV_HASS_DISCOVERY: CONF_HASS_DISCOVERY,
     ENV_HASS_DISCOVERY_DISPLAY_PRECISION: CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
@@ -223,6 +226,15 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
             f"(default: {DEFAULT_ENDPOINT})"
         ),
         metavar=CONF_ENDPOINT,
+    )
+    parser.add_argument(
+        "--firmware-update-check",
+        action="store_true",
+        dest=CONF_FIRMWARE_UPDATE_CHECK,
+        help=(
+            "Ask Ecowitt once a day for the latest firmware and publish it as a Home "
+            "Assistant update entity (never installs anything)"
+        ),
     )
     parser.add_argument(
         "--gateway-host",
