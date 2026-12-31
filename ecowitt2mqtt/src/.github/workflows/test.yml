@@ -1,6 +1,9 @@
 ---
 name: Tests and Coverage
 
+permissions:
+  contents: read
+
 "on":
   pull_request:
     branches:
@@ -21,17 +24,19 @@ jobs:
     strategy:
       matrix:
         python-version:
-          - "3.10"
           - "3.11"
           - "3.12"
+          - "3.13"
+          - "3.14"
+          - "3.15"
 
     steps:
       - name: ⤵️ Check out code from GitHub
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🏗 Set up Python
         id: setup-python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -64,6 +69,12 @@ jobs:
           restore-keys: |
             venv-${{ steps.setup-python.outputs.python-version }}-
 
+      - name: 🧪 Check runtime-only installation
+        if: matrix.python-version == '3.15'
+        run: |
+          poetry sync --only main --no-interaction
+          poetry run ecowitt2mqtt --help
+
       - name: 🏗 Install package dependencies
         run: |
           poetry install --no-interaction
@@ -87,16 +98,16 @@ jobs:
 
     steps:
       - name: ⤵️ Check out code from GitHub
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: ⬇️ Download coverage data
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
 
-      - name: 🏗 Set up Python 3.12
+      - name: 🏗 Set up Python 3.15
         id: setup-python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.15"
 
       - name: ⤵️ Get pip cache directory
         id: pip-cache
@@ -137,16 +148,6 @@ jobs:
           poetry run coverage xml -i
 
       - name: 📊 Upload coverage report to codecov.io
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-
-  publish_docker_image:
-    name: Publish Docker Images Workflow
-
-    needs: coverage
-
-    uses: ./.github/workflows/publish-docker.yml
-    secrets:
-      DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
-      DOCKER_HUB_TOKEN: ${{ secrets.DOCKER_HUB_TOKEN }}

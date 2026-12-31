@@ -1,8 +1,8 @@
 MIT License
 
-Copyright (c) 2022 Aaron Bach, 
-
-Edited by Kilowatt W. in 2026
+Copyright (c) 2020-2023 Aaron Bach (ecowitt2mqtt)
+Copyright (c) 2022 Aaron Bach (Home Assistant add-on wrapper)
+Copyright (c) 2026 Wolfgang (Kilowatt-W) (modifications and consolidation)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

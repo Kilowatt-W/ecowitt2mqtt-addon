@@ -47,9 +47,11 @@ pip install ecowitt2mqtt
 
 `ecowitt2mqtt` is currently supported on:
 
-- Python 3.10
 - Python 3.11
 - Python 3.12
+- Python 3.13
+- Python 3.14
+- Python 3.15
 
 # Disclaimer
 
@@ -303,6 +305,7 @@ verbose: false
 ```
 
 ...and makes use of the same config options available to the CLI.
+YAML configuration uses YAML 1.2-style scalar values and rejects duplicate mapping keys.
 
 ### Multiple Gateways
 

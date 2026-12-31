@@ -197,13 +197,14 @@ We have set up a separate document containing our
 The original add-on wrapper was created by [Aaron Bach][bachya]
 ([bachya/home-assistant-addons](https://github.com/bachya/home-assistant-addons)).
 The underlying `ecowitt2mqtt` library is likewise his work
-([bachya/ecowitt2mqtt](https://github.com/bachya/ecowitt2mqtt)), vendored here
-vendored here and kept in sync with its `dev` branch via `update_from_upstream.sh`.
+([bachya/ecowitt2mqtt](https://github.com/bachya/ecowitt2mqtt)). The vendored
+copy is taken from the `dev` branch of [barcar/ecowitt2mqtt](https://github.com/barcar/ecowitt2mqtt),
+which builds on bachya's work and modernizes Python support and dependencies.
+It is synced via `update_from_upstream.sh`.
 
 This fork/consolidation is maintained by [Kilowatt-W](https://github.com/Kilowatt-W)
-to keep the add-on buildable against current Home Assistant Supervisor versions
-and current upstream `ecowitt2mqtt` commits. It also includes the `sensor_name_map`
-feature contributed by [cwdot](https://github.com/cwdot/ecowitt2mqtt).
+(Wolfgang). It also includes the `sensor_name_map` feature contributed by
+[cwdot](https://github.com/cwdot/ecowitt2mqtt).
 
 For a full list of all original authors and contributors to the upstream project,
 check [the contributor's page][contributors].
@@ -219,7 +220,9 @@ authorship of the original work, only of the modifications made on top of it.
 
 MIT License
 
-Copyright (c) 2022 Aaron Bach
+Copyright (c) 2020-2023 Aaron Bach (ecowitt2mqtt)
+Copyright (c) 2022 Aaron Bach (Home Assistant add-on wrapper)
+Copyright (c) 2026 Wolfgang (Kilowatt-W) (modifications and consolidation)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

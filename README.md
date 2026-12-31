@@ -1,5 +1,7 @@
 # Kilowatt-W's Home Assistant Add-on Repository
 
+Maintained by Wolfgang ([Kilowatt-W](https://github.com/Kilowatt-W)). Modifications (c) 2026, see [LICENSE](./LICENSE).
+
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FKilowatt-W%2Fecowitt2mqtt-addon)
 
 # Add-ons
@@ -15,7 +17,8 @@
 
 This repository is a consolidated fork/build of two originally separate, no-longer-actively-released repositories by [Aaron Bach (bachya)](https://github.com/bachya):
 
-- Core library: [bachya/ecowitt2mqtt](https://github.com/bachya/ecowitt2mqtt) (vendored into `ecowitt2mqtt/src/`, kept in sync via `update_from_upstream.sh`)
+- Core library: [bachya/ecowitt2mqtt](https://github.com/bachya/ecowitt2mqtt) (vendored into `ecowitt2mqtt/src/`)
+- Current sync source: [barcar/ecowitt2mqtt](https://github.com/barcar/ecowitt2mqtt), `dev` branch (bachya plus modernization), synced via `update_from_upstream.sh`
 - Original add-on wrapper: [bachya/home-assistant-addons](https://github.com/bachya/home-assistant-addons)
 
 All credit for the underlying `ecowitt2mqtt` project goes to Aaron Bach and its contributors. This fork exists to keep the add-on buildable and up to date against the current `dev` branch, and to add a few small features (e.g. `sensor_name_map`, credited to [cwdot](https://github.com/cwdot/ecowitt2mqtt)).

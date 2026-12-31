@@ -7,7 +7,7 @@ description: >-
   A web server to send data from Fine Offset devices (including white-labeled
   brands, like Ambient Weather and Ecowitt) to an MQTT Broker
 init: false
-name: ecowitt2mqtt
+name: ecowitt2mqtt (Kilowatt-W)
 options:
   boolean_battery_true_value: "1"
   default_battery_strategy: numeric
@@ -56,4 +56,4 @@ services:
   - "mqtt:want"
 slug: ecowitt2mqtt
 url: "https://github.com/Kilowatt-W/ecowitt2mqtt-addon/tree/master/ecowitt2mqtt"
-version: "2026.08.0"
+version: "2026.12.0"

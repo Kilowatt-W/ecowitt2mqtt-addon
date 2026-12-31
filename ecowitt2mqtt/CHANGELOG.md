@@ -1,3 +1,12 @@
+# 2026.12.0 (Kilowatt-W)
+
+- Sync source is now barcar/ecowitt2mqtt `dev` (includes all of bachya `dev`)
+- New from upstream: BGT and WBGT temperature data points
+- Modernized dependencies (meteocalc2, rapidfuzz 4, pydantic 2.14, PyYAML instead of ruamel)
+- Base image 3.14-alpine3.24-2026.12.0; removed unused cryptography pin and piwheels index
+- Sync script now fails if a local patch does not apply
+- Copyright and maintainer notices added
+
 # 2024.10.0
 
 ## `ecowitt2mqtt`

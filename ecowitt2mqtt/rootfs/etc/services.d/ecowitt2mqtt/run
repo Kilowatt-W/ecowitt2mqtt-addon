@@ -119,6 +119,7 @@ if bashio::config.true 'verbose'; then
 fi
 
 # Boot up
+bashio::log.info "ecowitt2mqtt add-on by Kilowatt-W, based on work by bachya, barcar and cwdot (MIT)"
 bashio::log.info "Starting Ecowitt2MQTT"
 exec ecowitt2mqtt \
     --mqtt-broker="${MQTT_HOST}" \
