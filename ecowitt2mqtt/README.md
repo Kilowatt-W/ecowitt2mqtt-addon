@@ -72,6 +72,14 @@ Asks Ecowitt's update servers once a day for the latest firmware and adds an upd
 - **What is sent:** first, a public firmware list is downloaded, without any data about the station. If the station isn't on it (always the case for `EasyWeatherPro` V5.x), its firmware name and version are sent to a second service, together with a random MAC address instead of the real one. As with any download, Ecowitt sees your public IP address.
 - **Switching it off again:** the entity stays until you delete it from the MQTT integration.
 
+## Option: `firmware_list_url`
+
+Address of the firmware list that `firmware_update_check` searches first. Only change it if Ecowitt moves the list. Default: `https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt`
+
+## Option: `firmware_ota_url`
+
+Address of the service that `firmware_update_check` asks if the station isn't on the list; it receives the firmware name and version. Only change it if Ecowitt moves the service. Default: `https://ota.ecowitt.net/api/ota/v1/version/info`
+
 ## Option: `gateway_host`
 
 IP address or hostname of the gateway. It is polled for the soil channel names, which are then used in entity names.

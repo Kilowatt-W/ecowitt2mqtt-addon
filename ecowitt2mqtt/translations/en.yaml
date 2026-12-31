@@ -14,6 +14,16 @@ configuration:
     description: >-
       Add a separate illuminance sensor in lux next to solar radiation. The
       existing solar radiation sensor stays as it is.
+  firmware_list_url:
+    name: Firmware list URL
+    description: >-
+      Searched first by the firmware update check. Only change this if Ecowitt
+      moves the list. Leave empty for the default.
+  firmware_ota_url:
+    name: Firmware service URL
+    description: >-
+      Asked by the firmware update check if the station isn't on the list. Only
+      change this if Ecowitt moves the service. Leave empty for the default.
   firmware_update_check:
     name: Firmware update check
     description: >-

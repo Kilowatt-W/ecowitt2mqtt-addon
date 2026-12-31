@@ -30,6 +30,8 @@ from ecowitt2mqtt.const import (
     CONF_VERBOSE,
     DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE,
     DEFAULT_ENDPOINT,
+    DEFAULT_FIRMWARE_LIST_URL,
+    DEFAULT_FIRMWARE_OTA_URL,
     DEFAULT_HASS_DISCOVERY_PREFIX,
     DEFAULT_MQTT_PORT,
     DEFAULT_PORT,
@@ -146,6 +148,8 @@ class Config(BaseModel):
     hass_discovery_friendly_names: bool = False
     hass_discovery_prefix: str = DEFAULT_HASS_DISCOVERY_PREFIX
     hass_entity_id_prefix: str | None = None
+    firmware_list_url: str = DEFAULT_FIRMWARE_LIST_URL
+    firmware_ota_url: str = DEFAULT_FIRMWARE_OTA_URL
     firmware_update_check: bool = False
     gateway_host: str | None = None
     sensor_name_map: dict[str, str] = {}

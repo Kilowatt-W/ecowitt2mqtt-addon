@@ -75,6 +75,12 @@ fi
 if bashio::config.has_value 'hass_discovery_prefix'; then
   ADDL_CONFIG_OPTIONS+=(--hass-discovery-prefix="$(bashio::config 'hass_discovery_prefix')")
 fi
+if bashio::config.has_value 'firmware_list_url'; then
+  ADDL_CONFIG_OPTIONS+=(--firmware-list-url="$(bashio::config 'firmware_list_url')")
+fi
+if bashio::config.has_value 'firmware_ota_url'; then
+  ADDL_CONFIG_OPTIONS+=(--firmware-ota-url="$(bashio::config 'firmware_ota_url')")
+fi
 if bashio::config.true 'firmware_update_check'; then
   ADDL_CONFIG_OPTIONS+=(--firmware-update-check)
 fi

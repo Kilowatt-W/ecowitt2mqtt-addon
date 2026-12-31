@@ -1,3 +1,10 @@
+# 2026.12.5 (Kilowatt-W)
+
+- `firmware_update_check` is now always visible in the configuration (still off by
+  default)
+- New options: `firmware_list_url` and `firmware_ota_url`, prefilled with Ecowitt's
+  addresses
+
 # 2026.12.4 (Kilowatt-W)
 
 - New option (off by default): `firmware_update_check` asks Ecowitt once a day for the
