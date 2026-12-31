@@ -64,6 +64,18 @@ The `mqtt_discovery_prefix` option defines the MQTT Discovery prefix to use.
 
 The `hass_entity_id_prefix` option defines a string prefix to prepend on all generated entity IDs.
 
+## Option: `gateway_host`
+
+IP address or hostname of the gateway. It is polled for the soil channel names, which are then used in entity names.
+
+## Option: `hass_expire_after`
+
+Seconds without an update before sensor values expire in Home Assistant. Leave empty to disable. Choose a value well above the upload interval of your station.
+
+## Option: `sensor_name_map`
+
+Custom entity names, for example `tempin=Living room;CH1=Raised bed`.
+
 ## Option: `input_data_format`
 
 The incoming data format to use. Possible values are:
@@ -204,7 +216,8 @@ It is synced via `update_from_upstream.sh`.
 
 This fork/consolidation is maintained by [Kilowatt-W](https://github.com/Kilowatt-W)
 (Wolfgang). It also includes the `sensor_name_map` feature contributed by
-[cwdot](https://github.com/cwdot/ecowitt2mqtt).
+[cwdot](https://github.com/cwdot/ecowitt2mqtt), and open upstream pull requests by
+dimatx (#1434), Mason10198 (#1445) and chrisbertsch (#1393).
 
 For a full list of all original authors and contributors to the upstream project,
 check [the contributor's page][contributors].

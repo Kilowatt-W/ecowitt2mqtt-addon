@@ -1,5 +1,20 @@
 ---
 configuration:
+  gateway_host:
+    name: Gateway host
+    description: >-
+      IP address or hostname of the Ecowitt gateway, used to read soil channel
+      names for entity names (optional).
+  hass_expire_after:
+    name: Sensor expiry (seconds)
+    description: >-
+      Sensor values expire in Home Assistant after this many seconds without an
+      update. Leave empty to disable.
+  sensor_name_map:
+    name: Sensor name map
+    description: >-
+      Custom entity names as key=name pairs separated by semicolons, for example
+      tempin=Living room;CH1=Raised bed
   boolean_battery_true_value:
     name: "Boolean battery true value"
     description: >-

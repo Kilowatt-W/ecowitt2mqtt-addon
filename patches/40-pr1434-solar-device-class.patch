@@ -1,0 +1,167 @@
+diff --git a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
+index 23e8194..53b6431 100644
+--- a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
++++ b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
+@@ -85,6 +85,7 @@ from ecowitt2mqtt.const import (
+     DATA_POINT_YEARLY_RAIN,
+     DATA_POINT_YRAIN_PIEZO,
+     LOGGER,
++    UnitOfIlluminance,
+ )
+ from ecowitt2mqtt.data import ProcessedData
+ from ecowitt2mqtt.helpers.calculator import CalculatedDataPoint, DataPointType
+@@ -484,6 +485,21 @@ SOIL_PAYLOAD_KEY_REGEX = re.compile(r"(?P<prefix>.+?)(?P<channel>\d+)")
+ # Seconds between polls of the gateway for its soil channel names:
+ GATEWAY_POLL_INTERVAL = 12 * 60 * 60
+ 
++# Home Assistant only accepts certain units of measurement for certain device classes,
++# so data points whose output unit is user-selectable can't rely on a static device
++# class. A None value means Home Assistant has no device class that accepts that unit,
++# in which case none is published (which Home Assistant allows):
++# https://github.com/home-assistant/core/blob/dev/homeassistant/components/sensor/const.py
++UNIT_DEVICE_CLASS_OVERRIDES: dict[str, dict[str | None, str | None]] = {
++    DATA_POINT_SOLARRADIATION: {
++        UnitOfIlluminance.LUX: DeviceClass.ILLUMINANCE,
++        UnitOfIlluminance.WATTS_PER_SQUARE_METER: DeviceClass.IRRADIANCE,
++        UnitOfIlluminance.KILOLUX: None,
++        UnitOfIlluminance.FOOT_CANDLES: None,
++        UnitOfIlluminance.KILOFOOT_CANDLES: None,
++    },
++}
++
+ 
+ def get_availability_payload(
+     data_point: CalculatedDataPoint,
+@@ -626,7 +642,9 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+         data_point_key = self._get_data_point_key(payload_key, data_point)
+         if description := ENTITY_DESCRIPTIONS.get(data_point_key):
+             if description.device_class:
+-                discovery.device_class = description.device_class
++                discovery.device_class = UNIT_DEVICE_CLASS_OVERRIDES.get(
++                    data_point_key, {}
++                ).get(discovery.unit_of_measurement, description.device_class)
+             if description.entity_category:
+                 discovery.entity_category = description.entity_category
+             if description.icon:
+diff --git a/tests/helpers/publisher/mqtt/test_hass_discovery.py b/tests/helpers/publisher/mqtt/test_hass_discovery.py
+index b6d81c1..6b5e7f3 100644
+--- a/tests/helpers/publisher/mqtt/test_hass_discovery.py
++++ b/tests/helpers/publisher/mqtt/test_hass_discovery.py
+@@ -6973,3 +6973,117 @@ async def test_publish_gateway_soil_channel_names(
+ 
+     assert mock_get_soil_channel_names.await_count == len(poll_results)
+     mock_get_soil_channel_names.assert_awaited_with("192.168.1.2")
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("device_data_filename", ["payload_gw2000a_2.json"])
++@pytest.mark.parametrize(
++    "config,expected_payload",
++    [
++        (
++            TEST_CONFIG_JSON | {CONF_HASS_DISCOVERY: True},
++            b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/attributes", "name": "solarradiation", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation", "device_class": "irradiance", "qos": 1, "state_class": "measurement", "unit_of_measurement": "W/m\\u00b2"}',
++        ),
++        (
++            TEST_CONFIG_JSON
++            | {
++                CONF_HASS_DISCOVERY: True,
++                CONF_OUTPUT_UNIT_ILLUMINANCE: UnitOfIlluminance.WATTS_PER_SQUARE_METER,
++            },
++            b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/attributes", "name": "solarradiation", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation", "device_class": "irradiance", "qos": 1, "state_class": "measurement", "unit_of_measurement": "W/m\\u00b2"}',
++        ),
++        (
++            TEST_CONFIG_JSON
++            | {
++                CONF_HASS_DISCOVERY: True,
++                CONF_OUTPUT_UNIT_ILLUMINANCE: UnitOfIlluminance.LUX,
++            },
++            b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/attributes", "name": "solarradiation", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation", "device_class": "illuminance", "qos": 1, "state_class": "measurement", "unit_of_measurement": "lx"}',
++        ),
++        (
++            TEST_CONFIG_JSON
++            | {
++                CONF_HASS_DISCOVERY: True,
++                CONF_OUTPUT_UNIT_ILLUMINANCE: UnitOfIlluminance.KILOLUX,
++            },
++            b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/attributes", "name": "solarradiation", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation", "qos": 1, "state_class": "measurement", "unit_of_measurement": "klx"}',
++        ),
++        (
++            TEST_CONFIG_JSON
++            | {
++                CONF_HASS_DISCOVERY: True,
++                CONF_OUTPUT_UNIT_ILLUMINANCE: UnitOfIlluminance.FOOT_CANDLES,
++            },
++            b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/attributes", "name": "solarradiation", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation", "qos": 1, "state_class": "measurement", "unit_of_measurement": "fc"}',
++        ),
++        (
++            TEST_CONFIG_JSON
++            | {
++                CONF_HASS_DISCOVERY: True,
++                CONF_OUTPUT_UNIT_ILLUMINANCE: UnitOfIlluminance.KILOFOOT_CANDLES,
++            },
++            b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/attributes", "name": "solarradiation", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation", "qos": 1, "state_class": "measurement", "unit_of_measurement": "kfc"}',
++        ),
++    ],
++)
++async def test_publish_illuminance_device_class(
++    device_data: dict[str, Any],
++    ecowitt: Ecowitt,
++    expected_payload: bytes,
++    mock_aiomqtt_client: MagicMock,
++) -> None:
++    """Test that the solar radiation device class follows the output unit.
++
++    Home Assistant only accepts "lx" for the illuminance device class and "W/m2" for
++    the irradiance device class; every other illuminance unit gets no device class.
++
++    Args:
++        device_data: A dictionary of device data.
++        ecowitt: A parsed Ecowitt object.
++        expected_payload: The expected MQTT Discovery config payload.
++        mock_aiomqtt_client: A mock aiomqtt Client object.
++    """
++    publishers = get_publishers(ecowitt.configs.default_config, mock_aiomqtt_client)
++    await publishers[0].async_publish(device_data)
++    mock_aiomqtt_client.publish.assert_has_awaits(
++        [
++            call(
++                "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation/config",
++                payload=expected_payload,
++                retain=True,
++            ),
++        ]
++    )
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    "config,device_data_filename",
++    [(TEST_CONFIG_JSON | {CONF_HASS_DISCOVERY: True}, "payload_gw2000a_2.json")],
++)
++async def test_publish_perceived_illuminance_no_device_class(
++    device_data: dict[str, Any],
++    ecowitt: Ecowitt,
++    mock_aiomqtt_client: MagicMock,
++) -> None:
++    """Test that perceived solar radiation is published without a device class.
++
++    Its unit is a percentage, which is valid for neither the illuminance nor the
++    irradiance device class.
++
++    Args:
++        device_data: A dictionary of device data.
++        ecowitt: A parsed Ecowitt object.
++        mock_aiomqtt_client: A mock aiomqtt Client object.
++    """
++    publishers = get_publishers(ecowitt.configs.default_config, mock_aiomqtt_client)
++    await publishers[0].async_publish(device_data)
++    mock_aiomqtt_client.publish.assert_has_awaits(
++        [
++            call(
++                "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation_perceived/config",
++                payload=b'{"availability_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation_perceived/availability", "config_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation_perceived/config", "device": {"identifiers": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "manufacturer": "Ecowitt", "model": "GW2000A", "name": "GW2000", "sw_version": "GW2000A_V2.1.4"}, "json_attributes_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation_perceived/attributes", "name": "solarradiation_perceived", "retain": false, "state_topic": "homeassistant/sensor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/solarradiation_perceived/state", "unique_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_solarradiation_perceived", "icon": "mdi:weather-sunny", "qos": 1, "state_class": "measurement", "unit_of_measurement": "%"}',
++                retain=True,
++            ),
++        ]
++    )

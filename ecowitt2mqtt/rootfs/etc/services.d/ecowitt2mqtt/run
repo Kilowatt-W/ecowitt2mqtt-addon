@@ -75,6 +75,15 @@ fi
 if bashio::config.has_value 'hass_discovery_prefix'; then
   ADDL_CONFIG_OPTIONS+=(--hass-discovery-prefix="$(bashio::config 'hass_discovery_prefix')")
 fi
+if bashio::config.has_value 'gateway_host'; then
+  ADDL_CONFIG_OPTIONS+=(--gateway-host="$(bashio::config 'gateway_host')")
+fi
+if bashio::config.has_value 'hass_expire_after'; then
+  ADDL_CONFIG_OPTIONS+=(--hass-expire-after="$(bashio::config 'hass_expire_after')")
+fi
+if bashio::config.has_value 'sensor_name_map'; then
+  export ECOWITT2MQTT_SENSOR_NAME_MAP="$(bashio::config 'sensor_name_map')"
+fi
 if bashio::config.has_value 'hass_entity_id_prefix'; then
   ADDL_CONFIG_OPTIONS+=(--hass-entity-id-prefix="$(bashio::config 'hass_entity_id_prefix')")
 fi

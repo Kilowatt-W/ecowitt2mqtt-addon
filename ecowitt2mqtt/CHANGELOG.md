@@ -1,3 +1,13 @@
+# 2026.12.1 (Kilowatt-W)
+
+- New options: `sensor_name_map`, `gateway_host`, `hass_expire_after`
+- Readable entity names for pressure, rain, indoor and soil sensors (cwdot)
+- Solar radiation device class follows the output unit (upstream PR #1434)
+- Optional sensor expiry (upstream PR #1445)
+- Device classes for rain, wind, pressure and moisture (upstream PR #1393);
+  fixed wind direction to use state class `measurement_angle`
+- Note: pressure sensors change from `pressure` to `atmospheric_pressure`
+
 # 2026.12.0 (Kilowatt-W)
 
 - Sync source is now barcar/ecowitt2mqtt `dev` (includes all of bachya `dev`)

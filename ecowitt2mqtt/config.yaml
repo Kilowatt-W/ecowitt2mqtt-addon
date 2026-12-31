@@ -33,8 +33,10 @@ schema:
   diagnostics: "bool"
   disable_calculated_data: "bool"
   endpoint: "str?"
+  gateway_host: "str?"
   hass_discovery_prefix: "str?"
   hass_entity_id_prefix: "str?"
+  hass_expire_after: "int(1,)?"
   input_data_format: "list(ambient_weather|ecowitt)"
   input_unit_system: "list(imperial|metric)"
   locale: "str?"
@@ -51,9 +53,10 @@ schema:
   output_unit_precipitation_rate: "list(in/h|mm/h)?"
   output_unit_speed: "list(ft/s|in/d|in/h|km/h|kn|m/s|mph|mm/d)?"
   precision: "int"
+  sensor_name_map: "str?"
   verbose: "bool"
 services:
   - "mqtt:want"
 slug: ecowitt2mqtt
 url: "https://github.com/Kilowatt-W/ecowitt2mqtt-addon/tree/master/ecowitt2mqtt"
-version: "2026.12.0"
+version: "2026.12.1"
