@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # update_from_upstream.sh
-# Holt den aktuellen ecowitt2mqtt-Source (dev-Branch) von bachya und ersetzt
+# Holt den aktuellen ecowitt2mqtt-Source (dev-Branch) von barcar (Fork von bachya) und ersetzt
 # damit komplett den Inhalt von ecowitt2mqtt/src/, dann werden lokale Patches
 # (patches/*.patch) automatisch neu draufgelegt.
 #
@@ -17,7 +17,8 @@
 #
 set -euo pipefail
 
-UPSTREAM_URL="https://github.com/bachya/ecowitt2mqtt.git"
+# Seit 2026.12: barcar-Fork (enthaelt bachya/dev komplett, plus Modernisierung)
+UPSTREAM_URL="https://github.com/barcar/ecowitt2mqtt.git"
 UPSTREAM_BRANCH="dev"
 VENDOR_DIR="ecowitt2mqtt/src"
 PATCH_DIR="patches"
@@ -46,6 +47,7 @@ rm -rf "${TMP_CLONE}/.git"
 cp -a "${TMP_CLONE}/." "${VENDOR_DIR}/"
 
 echo "==> Lokale Patches erneut anwenden"
+PATCH_FAILED=0
 if [ -d "${PATCH_DIR}" ] && [ -n "$(ls -A "${PATCH_DIR}"/*.patch 2>/dev/null)" ]; then
     for patch in "${PATCH_DIR}"/*.patch; do
         echo "    -> ${patch}"
@@ -53,6 +55,7 @@ if [ -d "${PATCH_DIR}" ] && [ -n "$(ls -A "${PATCH_DIR}"/*.patch 2>/dev/null)" ]
             echo "    [WARNUNG] Patch ${patch} liess sich nicht automatisch anwenden -" >&2
             echo "    Upstream hat vermutlich die betroffenen Dateien veraendert." >&2
             echo "    Manuell pruefen und den Patch ggf. per Hand nachziehen." >&2
+            PATCH_FAILED=1
         fi
     done
 else
@@ -67,3 +70,8 @@ echo "    1. git diff pruefen (git add -A && git status)"
 echo "    2. Version in ecowitt2mqtt/config.yaml manuell hochziehen"
 echo "    3. Docker-Build lokal testen (docker build ./ecowitt2mqtt)"
 echo "    4. Committen, pushen, im Supervisor Addon aktualisieren"
+
+if [ "${PATCH_FAILED}" -ne 0 ]; then
+    echo "FEHLER: Mindestens ein Patch fehlt - so nicht committen." >&2
+    exit 1
+fi
