@@ -23,5 +23,15 @@ This repository is a consolidated fork/build of two originally separate, no-long
 
 All credit for the underlying `ecowitt2mqtt` project goes to Aaron Bach and its contributors. This fork exists to keep the add-on buildable and up to date against the current `dev` branch, and to add a few small features (e.g. `sensor_name_map`, credited to [cwdot](https://github.com/cwdot/ecowitt2mqtt)).
 
+## Übernahmen aus Forks
+
+| Fork | Übernommen |
+|---|---|
+| [barcar](https://github.com/barcar/ecowitt2mqtt) | Sync-Quelle: modernisierte Basis, BGT/WBGT |
+| [cwdot](https://github.com/cwdot/ecowitt2mqtt) | Sensornamen, `sensor_name_map`, Gateway-Abfrage |
+| [dimatx](https://github.com/dimatx/ecowitt2mqtt) | Geräteklasse Solarstrahlung (#1434), Friendly Names, Anzeigepräzision |
+| [Mason10198](https://github.com/Mason10198/ecowitt2mqtt) | `expire_after` (#1445) |
+| [chrisbertsch](https://github.com/chrisbertsch/ecowitt2mqtt) | Geräteklassen für Regen, Wind, Druck, Feuchte (#1393) |
+
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg

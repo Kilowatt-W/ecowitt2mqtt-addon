@@ -2,6 +2,9 @@
 
 - New options (both off by default): `hass_discovery_friendly_names` and
   `hass_discovery_display_precision` (from dimatx)
+- Credits for code adopted from forks and pull requests since 2026.12.0: barcar
+  (sync source), cwdot (names, `sensor_name_map`, `gateway_host`), dimatx (#1434,
+  friendly names, display precision), Mason10198 (#1445), chrisbertsch (#1393)
 
 # 2026.12.1 (Kilowatt-W)
 
