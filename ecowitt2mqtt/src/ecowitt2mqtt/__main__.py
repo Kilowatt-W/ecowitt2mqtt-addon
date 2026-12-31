@@ -19,6 +19,8 @@ from ecowitt2mqtt.const import (
     CONF_ENDPOINT,
     CONF_GATEWAY_HOST,
     CONF_HASS_DISCOVERY,
+    CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
+    CONF_HASS_DISCOVERY_FRIENDLY_NAMES,
     CONF_HASS_DISCOVERY_PREFIX,
     CONF_HASS_ENTITY_ID_PREFIX,
     CONF_HASS_EXPIRE_AFTER,
@@ -60,6 +62,8 @@ from ecowitt2mqtt.const import (
     ENV_ENDPOINT,
     ENV_GATEWAY_HOST,
     ENV_HASS_DISCOVERY,
+    ENV_HASS_DISCOVERY_DISPLAY_PRECISION,
+    ENV_HASS_DISCOVERY_FRIENDLY_NAMES,
     ENV_HASS_DISCOVERY_PREFIX,
     ENV_HASS_ENTITY_ID_PREFIX,
     ENV_HASS_EXPIRE_AFTER,
@@ -104,6 +108,8 @@ ENV_VAR_TO_CONF_MAP = {
     ENV_ENDPOINT: CONF_ENDPOINT,
     ENV_GATEWAY_HOST: CONF_GATEWAY_HOST,
     ENV_HASS_DISCOVERY: CONF_HASS_DISCOVERY,
+    ENV_HASS_DISCOVERY_DISPLAY_PRECISION: CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
+    ENV_HASS_DISCOVERY_FRIENDLY_NAMES: CONF_HASS_DISCOVERY_FRIENDLY_NAMES,
     ENV_HASS_DISCOVERY_PREFIX: CONF_HASS_DISCOVERY_PREFIX,
     ENV_HASS_ENTITY_ID_PREFIX: CONF_HASS_ENTITY_ID_PREFIX,
     ENV_HASS_EXPIRE_AFTER: CONF_HASS_EXPIRE_AFTER,
@@ -229,6 +235,21 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
         action="store_true",
         dest=CONF_HASS_DISCOVERY,
         help="Publish data in the Home Assistant MQTT Discovery format",
+    )
+    parser.add_argument(
+        "--hass-discovery-display-precision",
+        action="store_true",
+        dest=CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
+        help=(
+            "Include a suggested display precision for Home Assistant sensors "
+            "(does not alter published values)"
+        ),
+    )
+    parser.add_argument(
+        "--hass-discovery-friendly-names",
+        action="store_true",
+        dest=CONF_HASS_DISCOVERY_FRIENDLY_NAMES,
+        help="Use human-friendly entity names in Home Assistant MQTT Discovery",
     )
     parser.add_argument(
         "--hass-discovery-prefix",

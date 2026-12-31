@@ -84,8 +84,22 @@ from ecowitt2mqtt.const import (
     DATA_POINT_WS90_VER,
     DATA_POINT_YEARLY_RAIN,
     DATA_POINT_YRAIN_PIEZO,
+    DEGREE,
     LOGGER,
+    PERCENTAGE,
+    STRIKES,
+    UV_INDEX,
+    UnitOfElectricPotential,
     UnitOfIlluminance,
+    UnitOfLength,
+    UnitOfMemory,
+    UnitOfPollutionConcentration,
+    UnitOfPrecipitationRate,
+    UnitOfPressure,
+    UnitOfSpeed,
+    UnitOfTemperature,
+    UnitOfTime,
+    UnitOfVolume,
 )
 from ecowitt2mqtt.data import ProcessedData
 from ecowitt2mqtt.helpers.calculator import CalculatedDataPoint, DataPointType
@@ -96,6 +110,7 @@ from ecowitt2mqtt.helpers.calculator.battery import (
 from ecowitt2mqtt.helpers.device import Device
 from ecowitt2mqtt.helpers.gateway import async_get_soil_channel_names
 from ecowitt2mqtt.helpers.publisher.mqtt import MqttPublisher, generate_mqtt_payload
+from ecowitt2mqtt.helpers.publisher.mqtt.names import get_friendly_name
 from ecowitt2mqtt.helpers.typing import CalculatedValueType
 
 
@@ -162,6 +177,7 @@ class EntityDescription:
     entity_category: str | None = None
     icon: str | None = None
     state_class: str | None = None
+    suggested_display_precision: int | None = None
 
 
 @dataclass(frozen=True)
@@ -194,6 +210,7 @@ class HassDiscoveryInfo:
     default_entity_id: str | None = None
     qos: int = 1
     state_class: str | None = None
+    suggested_display_precision: int | None = None
     unit_of_measurement: str | None = None
     expire_after: int | None = None
 
@@ -333,6 +350,7 @@ ENTITY_DESCRIPTIONS = {
     DATA_POINT_HUMIDEX: EntityDescription(
         icon="mdi:water",
         state_class=StateClass.MEASUREMENT,
+        suggested_display_precision=0,
     ),
     DATA_POINT_HUMIDEX_PERCEPTION: EntityDescription(
         icon="mdi:water",
@@ -416,6 +434,7 @@ ENTITY_DESCRIPTIONS = {
     DATA_POINT_RELATIVE_STRAIN_INDEX: EntityDescription(
         icon="mdi:heat-wave",
         state_class=StateClass.MEASUREMENT,
+        suggested_display_precision=1,
     ),
     DATA_POINT_RELATIVE_STRAIN_INDEX_PERCEPTION: EntityDescription(
         icon="mdi:heat-wave",
@@ -441,12 +460,68 @@ ENTITY_DESCRIPTIONS = {
         device_class=DeviceClass.TEMPERATURE,
         state_class=StateClass.MEASUREMENT,
     ),
-    DATA_POINT_WS90_VER: EntityDescription(entity_category=EntityCategory.DIAGNOSTIC),
+    DATA_POINT_WS90_VER: EntityDescription(
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 }
 
 PLATFORM_MAP = {
     DataPointType.BOOLEAN: Platform.BINARY_SENSOR,
     DataPointType.NON_BOOLEAN: Platform.SENSOR,
+}
+
+# Suggested display precision, keyed by unit of measurement. Precision is primarily a
+# property of the unit rather than of the data point: 29.616 inHg needs two decimals to
+# be useful, while the same reading in hPa needs at most one. Note that several units
+# share a string across unit enums (e.g. inches of length and of precipitation), so each
+# string is only listed once here:
+UNIT_DISPLAY_PRECISION: dict[str, int] = {
+    DEGREE: 0,
+    PERCENTAGE: 0,
+    STRIKES: 0,
+    UV_INDEX: 0,
+    UnitOfElectricPotential.VOLT: 2,
+    UnitOfIlluminance.FOOT_CANDLES: 0,
+    UnitOfIlluminance.KILOFOOT_CANDLES: 2,
+    UnitOfIlluminance.KILOLUX: 2,
+    UnitOfIlluminance.LUX: 0,
+    UnitOfIlluminance.WATTS_PER_SQUARE_METER: 1,
+    UnitOfLength.CENTIMETERS: 1,
+    UnitOfLength.FEET: 1,
+    UnitOfLength.INCHES: 2,
+    UnitOfLength.KILOMETERS: 1,
+    UnitOfLength.METERS: 1,
+    UnitOfLength.MILES: 1,
+    UnitOfLength.MILLIMETERS: 1,
+    UnitOfLength.YARD: 1,
+    UnitOfMemory.BYTES: 0,
+    UnitOfPollutionConcentration.MICROGRAMS_PER_CUBIC_METER: 1,
+    UnitOfPollutionConcentration.PARTS_PER_MILLION: 0,
+    UnitOfPrecipitationRate.MILLIMETERS_PER_HOUR: 1,
+    UnitOfPressure.BAR: 3,
+    UnitOfPressure.CBAR: 2,
+    UnitOfPressure.HPA: 1,
+    UnitOfPressure.INHG: 2,
+    UnitOfPressure.KPA: 2,
+    UnitOfPressure.MBAR: 1,
+    UnitOfPressure.MMHG: 1,
+    UnitOfPressure.PA: 0,
+    UnitOfPressure.PSI: 2,
+    UnitOfSpeed.FEET_PER_SECOND: 1,
+    UnitOfSpeed.INCHES_PER_DAY: 2,
+    UnitOfSpeed.INCHES_PER_HOUR: 2,
+    UnitOfSpeed.KILOMETERS_PER_HOUR: 1,
+    UnitOfSpeed.KNOTS: 1,
+    UnitOfSpeed.METERS_PER_SECOND: 1,
+    UnitOfSpeed.MILES_PER_HOUR: 1,
+    UnitOfSpeed.MILLIMETERS_PER_DAY: 1,
+    UnitOfTemperature.CELSIUS: 1,
+    UnitOfTemperature.FAHRENHEIT: 1,
+    UnitOfTemperature.KELVIN: 1,
+    UnitOfTime.MINUTES: 0,
+    UnitOfTime.SECONDS: 0,
+    UnitOfVolume.GRAMS_PER_CUBIC_METER: 2,
+    UnitOfVolume.POUNDS_PER_CUBIC_FOOT: 6,
 }
 
 STATE_CLASS_OVERRIDES = {
@@ -608,7 +683,9 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
 
         if name := sensor_name_map.get(payload_key):
             return name
-        if name := SENSOR_NAMES.get(payload_key):
+
+        friendly = self._config.hass_discovery_friendly_names
+        if not friendly and (name := SENSOR_NAMES.get(payload_key)):
             return name
 
         match = SOIL_PAYLOAD_KEY_REGEX.fullmatch(payload_key)
@@ -618,9 +695,50 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
                 f"CH{channel}"
             ) or self._soil_channel_names.get(channel):
                 return f"{location} {name}"
-            return f"{name} {channel}"
+            if not friendly:
+                return f"{name} {channel}"
 
+        if friendly:
+            return get_friendly_name(payload_key)
         return payload_key
+
+    def _get_display_precision(
+        self, data_point: CalculatedDataPoint, description: EntityDescription | None
+    ) -> int | None:
+        """Get the suggested display precision for a data point.
+
+        This is a display-only hint for Home Assistant; the published state value is
+        never rounded or otherwise altered by it.
+
+        Note that Home Assistant's frontend only formats states it considers numeric,
+        which it decides from the presence of a unit of measurement or a state class.
+        A unitless data point therefore only gets a precision if its entity description
+        also carries a state class -- anything else would be written to the entity
+        registry and then ignored.
+
+        Args:
+            data_point: A parsed CalculatedDataPoint object.
+            description: The data point's EntityDescription (if one exists).
+
+        Returns:
+            A number of decimal places (if one is applicable).
+        """
+        if PLATFORM_MAP[data_point.data_type] is not Platform.SENSOR:
+            # Precision is meaningless for binary sensors:
+            return None
+
+        if data_point.unit is not None:
+            return UNIT_DISPLAY_PRECISION.get(data_point.unit)
+
+        # Unitless data points are only given a precision if their entity description
+        # opts in. Doing so is only useful alongside a state class, since Home
+        # Assistant won't number-format a state that has neither a unit nor a state
+        # class; this also keeps string-valued data points (perceptions, zones,
+        # cardinal directions, etc.) out of it:
+        if description is not None:
+            return description.suggested_display_precision
+
+        return None
 
     def _get_discovery_info(
         self, device: Device, payload_key: str, data_point: CalculatedDataPoint
@@ -676,6 +794,11 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
         else:
             LOGGER.debug(
                 "No entity description found for data point %s", data_point_key
+            )
+
+        if self._config.hass_discovery_display_precision:
+            discovery.suggested_display_precision = self._get_display_precision(
+                data_point, description
             )
 
         return discovery
