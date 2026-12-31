@@ -21,14 +21,15 @@ from ecowitt2mqtt.errors import EcowittError
 
 DEFAULT_TIMEOUT = 10
 
-# A plain list of the latest versions for all devices with an "EasyWeather" WiFi module
-# (consoles like the WS2900) and some older gateways. Asking for it reveals nothing
-# about the device:
-FIRMWARE_LIST_URL = "http://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
+# A plain list of the latest versions for older devices (including the V1.x generation of
+# the "EasyWeather" WiFi module in consoles like the WS2900). Asking for it reveals
+# nothing about the device:
+FIRMWARE_LIST_URL = "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
 
-# The service newer gateways ask themselves; it needs a model, a version and a MAC:
-FIRMWARE_OTA_URL = "http://ota.ecowitt.net/api/ota/v1/version/info"
+# The service newer devices ask themselves; it needs a model, a version and a MAC:
+FIRMWARE_OTA_URL = "https://ota.ecowitt.net/api/ota/v1/version/info"
 FIRMWARE_OTA_SALT = "@ecowittnet"
+FIRMWARE_OTA_INVALID_MODEL = 40013
 FIRMWARE_OTA_UP_TO_DATE = "The firmware is up to date"
 
 # The OTA service accepts any MAC address, so a random one is used instead of the
@@ -98,6 +99,28 @@ def get_firmware_from_list(firmware_list: str, name: str) -> Firmware | None:
     return None
 
 
+def is_older(version: str, other: str) -> bool:
+    """Return whether a version is older than another one."""
+    return [int(part) for part in version.split(".")] < [
+        int(part) for part in other.split(".")
+    ]
+
+
+def get_ota_model(name: str) -> str:
+    """Get the model that the OTA service knows a firmware name by.
+
+    The service only accepts upper case and lists "EasyWeatherPro" (V5.x) as
+    "EASYWEATHER".
+
+    Args:
+        name: The firmware name.
+
+    Returns:
+        A model.
+    """
+    return name.upper().replace("EASYWEATHERPRO", "EASYWEATHER")
+
+
 def get_ota_query(name: str, version: str, timestamp: int) -> str:
     """Get the signed query string for the OTA service.
 
@@ -110,7 +133,7 @@ def get_ota_query(name: str, version: str, timestamp: int) -> str:
         A query string.
     """
     mac = RANDOM_MAC.replace(":", "%3A")
-    query = f"id={mac}&model={name}&time={timestamp}&user=1&version=V{version}"
+    query = f"id={mac}&model={get_ota_model(name)}&time={timestamp}&user=1&version=V{version}"
     signature = md5(  # noqa: S324
         f"{query}{FIRMWARE_OTA_SALT}".encode(), usedforsecurity=False
     ).hexdigest()
@@ -135,13 +158,16 @@ def get_firmware_from_ota_response(response: str, version: str) -> Firmware | No
         code, message = data["code"], data["msg"]
         if message == FIRMWARE_OTA_UP_TO_DATE:
             return Firmware(version)
+        if code == FIRMWARE_OTA_INVALID_MODEL:
+            return None
         if code != 0:
             raise FirmwareError(f"Ecowitt answered: {message}")
         if not data["data"]:
             return None
         if not (versions := VERSION_REGEX.findall(data["data"]["name"])):
             return None
-        notes = "\n".join((data["data"].get("content") or "").split("\r\n")).strip()
+        lines = (data["data"].get("content") or "").splitlines()
+        notes = "\n".join(line.strip() for line in lines).strip()
     except (AttributeError, KeyError, TypeError, ValueError) as err:
         raise FirmwareError(f"unexpected response: {response[:200]!r}") from err
     return Firmware(versions[-1], notes or None)
@@ -161,7 +187,10 @@ async def async_get_latest_firmware(name: str, version: str) -> Firmware | None:
         async with session.get(FIRMWARE_LIST_URL) as response:
             response.raise_for_status()
             firmware_list = await response.text(errors="replace")
-        if firmware := get_firmware_from_list(firmware_list, name):
+        firmware = get_firmware_from_list(firmware_list, name)
+        # An installed version newer than the list's means that the list is about an
+        # older hardware generation of the same name:
+        if firmware and not is_older(firmware.version, version):
             return firmware
 
         # The signature covers the query exactly as sent, so it must not be re-encoded:

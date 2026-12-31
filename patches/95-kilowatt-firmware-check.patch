@@ -87,10 +87,10 @@ index 7b49f01..1cee71b 100644
  ENV_HASS_DISCOVERY_DISPLAY_PRECISION: Final = (
 diff --git a/ecowitt2mqtt/helpers/firmware.py b/ecowitt2mqtt/helpers/firmware.py
 new file mode 100644
-index 0000000..35e1cf2
+index 0000000..3d1c7c9
 --- /dev/null
 +++ b/ecowitt2mqtt/helpers/firmware.py
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,203 @@
 +"""Define helpers to look up the latest firmware Ecowitt offers for a device.
 +
 +Neither of the two services used here is officially documented. The lookups follow
@@ -114,14 +114,15 @@ index 0000000..35e1cf2
 +
 +DEFAULT_TIMEOUT = 10
 +
-+# A plain list of the latest versions for all devices with an "EasyWeather" WiFi module
-+# (consoles like the WS2900) and some older gateways. Asking for it reveals nothing
-+# about the device:
-+FIRMWARE_LIST_URL = "http://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
++# A plain list of the latest versions for older devices (including the V1.x generation of
++# the "EasyWeather" WiFi module in consoles like the WS2900). Asking for it reveals
++# nothing about the device:
++FIRMWARE_LIST_URL = "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
 +
-+# The service newer gateways ask themselves; it needs a model, a version and a MAC:
-+FIRMWARE_OTA_URL = "http://ota.ecowitt.net/api/ota/v1/version/info"
++# The service newer devices ask themselves; it needs a model, a version and a MAC:
++FIRMWARE_OTA_URL = "https://ota.ecowitt.net/api/ota/v1/version/info"
 +FIRMWARE_OTA_SALT = "@ecowittnet"
++FIRMWARE_OTA_INVALID_MODEL = 40013
 +FIRMWARE_OTA_UP_TO_DATE = "The firmware is up to date"
 +
 +# The OTA service accepts any MAC address, so a random one is used instead of the
@@ -191,6 +192,28 @@ index 0000000..35e1cf2
 +    return None
 +
 +
++def is_older(version: str, other: str) -> bool:
++    """Return whether a version is older than another one."""
++    return [int(part) for part in version.split(".")] < [
++        int(part) for part in other.split(".")
++    ]
++
++
++def get_ota_model(name: str) -> str:
++    """Get the model that the OTA service knows a firmware name by.
++
++    The service only accepts upper case and lists "EasyWeatherPro" (V5.x) as
++    "EASYWEATHER".
++
++    Args:
++        name: The firmware name.
++
++    Returns:
++        A model.
++    """
++    return name.upper().replace("EASYWEATHERPRO", "EASYWEATHER")
++
++
 +def get_ota_query(name: str, version: str, timestamp: int) -> str:
 +    """Get the signed query string for the OTA service.
 +
@@ -203,7 +226,7 @@ index 0000000..35e1cf2
 +        A query string.
 +    """
 +    mac = RANDOM_MAC.replace(":", "%3A")
-+    query = f"id={mac}&model={name}&time={timestamp}&user=1&version=V{version}"
++    query = f"id={mac}&model={get_ota_model(name)}&time={timestamp}&user=1&version=V{version}"
 +    signature = md5(  # noqa: S324
 +        f"{query}{FIRMWARE_OTA_SALT}".encode(), usedforsecurity=False
 +    ).hexdigest()
@@ -228,13 +251,16 @@ index 0000000..35e1cf2
 +        code, message = data["code"], data["msg"]
 +        if message == FIRMWARE_OTA_UP_TO_DATE:
 +            return Firmware(version)
++        if code == FIRMWARE_OTA_INVALID_MODEL:
++            return None
 +        if code != 0:
 +            raise FirmwareError(f"Ecowitt answered: {message}")
 +        if not data["data"]:
 +            return None
 +        if not (versions := VERSION_REGEX.findall(data["data"]["name"])):
 +            return None
-+        notes = "\n".join((data["data"].get("content") or "").split("\r\n")).strip()
++        lines = (data["data"].get("content") or "").splitlines()
++        notes = "\n".join(line.strip() for line in lines).strip()
 +    except (AttributeError, KeyError, TypeError, ValueError) as err:
 +        raise FirmwareError(f"unexpected response: {response[:200]!r}") from err
 +    return Firmware(versions[-1], notes or None)
@@ -254,7 +280,10 @@ index 0000000..35e1cf2
 +        async with session.get(FIRMWARE_LIST_URL) as response:
 +            response.raise_for_status()
 +            firmware_list = await response.text(errors="replace")
-+        if firmware := get_firmware_from_list(firmware_list, name):
++        firmware = get_firmware_from_list(firmware_list, name)
++        # An installed version newer than the list's means that the list is about an
++        # older hardware generation of the same name:
++        if firmware and not is_older(firmware.version, version):
 +            return firmware
 +
 +        # The signature covers the query exactly as sent, so it must not be re-encoded:
@@ -487,10 +516,10 @@ index 408c974..79e1741 100644
          except MqttError:
 diff --git a/tests/helpers/test_firmware.py b/tests/helpers/test_firmware.py
 new file mode 100644
-index 0000000..431c921
+index 0000000..acb0c5f
 --- /dev/null
 +++ b/tests/helpers/test_firmware.py
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,328 @@
 +"""Define tests for the firmware lookup and the firmware update entity."""
 +
 +# pylint: disable=protected-access
@@ -521,15 +550,16 @@ index 0000000..431c921
 +from tests.common import TEST_CONFIG_JSON
 +
 +FIRMWARE_LIST = """\ufeff[GW1000]
-+VER=GW1000_V1.7.7
++VER = GW1000V1.7.7
 +NOTES=1. Fixed 100% of bugs;
 +
 +[EasyWeather]
-+VER=EasyWeather_V1.7.1
++VER = EasyWeatherV1.7.6
++NOTES = New Firmware EasyWeatherV1.7.6;1. Added sensors.;
++NOTES240524 = New Firmware EasyWeatherV1.6.7
 +
-+[EasyWeatherPro]
-+VER=EasyWeatherPro_V5.3.1
-+NOTES=- New sensors; - Fixed bugs;
++[WS1900]
++VER =
 +"""
 +
 +LOOKUP = "ecowitt2mqtt.helpers.publisher.mqtt.hass.async_get_latest_firmware"
@@ -555,8 +585,12 @@ index 0000000..431c921
 +@pytest.mark.parametrize(
 +    "name,firmware",
 +    [
-+        ("EasyWeatherPro", Firmware("5.3.1", "- New sensors\n- Fixed bugs")),
-+        ("EasyWeather", Firmware("1.7.1")),
++        (
++            "EasyWeather",
++            Firmware("1.7.6", "New Firmware EasyWeatherV1.7.6\n1. Added sensors."),
++        ),
++        ("EasyWeatherPro", None),
++        ("WS1900", None),
 +        ("GW1000B", Firmware("1.7.7", "1. Fixed 100% of bugs")),
 +        ("GW2000A", None),
 +    ],
@@ -598,6 +632,7 @@ index 0000000..431c921
 +            Firmware("2.1.8"),
 +        ),
 +        ({"code": 0, "msg": "Success", "data": []}, None),
++        ({"code": 40013, "msg": "invalid model", "data": []}, None),
 +    ],
 +)
 +def test_ota_response(response: dict[str, Any], firmware: Firmware | None) -> None:
@@ -624,14 +659,25 @@ index 0000000..431c921
 +        "get",
 +        aresponses.Response(text=FIRMWARE_LIST),
 +    )
-+    firmware = await fw.async_get_latest_firmware("EasyWeatherPro", "5.2.8")
++    firmware = await fw.async_get_latest_firmware("EasyWeather", "1.6.4")
 +    assert firmware is not None
-+    assert firmware.version == "5.3.1"
++    assert firmware.version == "1.7.6"
 +    aresponses.assert_plan_strictly_followed()
 +
 +
 +@pytest.mark.asyncio
-+async def test_lookup_falls_back_to_ota(aresponses: ResponsesMockServer) -> None:
++@pytest.mark.parametrize(
++    "name,version,model",
++    [
++        ("GW2000A", "3.2.2", "GW2000A"),
++        ("EasyWeatherPro", "5.2.8", "EASYWEATHER"),
++        # Newer than the list's version, so that one is for other hardware:
++        ("EasyWeather", "5.2.8", "EASYWEATHER"),
++    ],
++)
++async def test_lookup_falls_back_to_ota(
++    aresponses: ResponsesMockServer, name: str, version: str, model: str
++) -> None:
 +    """Test that an unlisted device is looked up with an intact signed query."""
 +    aresponses.add(
 +        "download.ecowitt.net",
@@ -644,16 +690,16 @@ index 0000000..431c921
 +        "/api/ota/v1/version/info",
 +        "get",
 +        aresponses.Response(
-+            text='{"code": 0, "msg": "Success", "data": {"name": "V3.2.4"}}',
++            text='{"code": 0, "msg": "Success", "data": {"name": "V5.3.1"}}',
 +            content_type="text/html",
 +        ),
 +    )
 +    with patch.object(fw, "time", return_value=1719540356):
-+        firmware = await fw.async_get_latest_firmware("GW2000A", "3.2.2")
-+    assert firmware == Firmware("3.2.4")
-+    assert aresponses.history[1].request.raw_path.split("?")[1] == fw.get_ota_query(
-+        "GW2000A", "3.2.2", 1719540356
-+    )
++        firmware = await fw.async_get_latest_firmware(name, version)
++    assert firmware == Firmware("5.3.1")
++    query = aresponses.history[1].request.raw_path.split("?")[1]
++    assert query == fw.get_ota_query(name, version, 1719540356)
++    assert f"&model={model}&" in query
 +
 +
 +@pytest.mark.asyncio

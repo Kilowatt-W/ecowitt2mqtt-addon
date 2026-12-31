@@ -28,15 +28,16 @@ from ecowitt2mqtt.helpers.publisher.mqtt.hass import (
 from tests.common import TEST_CONFIG_JSON
 
 FIRMWARE_LIST = """\ufeff[GW1000]
-VER=GW1000_V1.7.7
+VER = GW1000V1.7.7
 NOTES=1. Fixed 100% of bugs;
 
 [EasyWeather]
-VER=EasyWeather_V1.7.1
+VER = EasyWeatherV1.7.6
+NOTES = New Firmware EasyWeatherV1.7.6;1. Added sensors.;
+NOTES240524 = New Firmware EasyWeatherV1.6.7
 
-[EasyWeatherPro]
-VER=EasyWeatherPro_V5.3.1
-NOTES=- New sensors; - Fixed bugs;
+[WS1900]
+VER =
 """
 
 LOOKUP = "ecowitt2mqtt.helpers.publisher.mqtt.hass.async_get_latest_firmware"
@@ -62,8 +63,12 @@ def test_parse_station_type(station_type: str, parsed: tuple[str, str] | None) -
 @pytest.mark.parametrize(
     "name,firmware",
     [
-        ("EasyWeatherPro", Firmware("5.3.1", "- New sensors\n- Fixed bugs")),
-        ("EasyWeather", Firmware("1.7.1")),
+        (
+            "EasyWeather",
+            Firmware("1.7.6", "New Firmware EasyWeatherV1.7.6\n1. Added sensors."),
+        ),
+        ("EasyWeatherPro", None),
+        ("WS1900", None),
         ("GW1000B", Firmware("1.7.7", "1. Fixed 100% of bugs")),
         ("GW2000A", None),
     ],
@@ -105,6 +110,7 @@ def test_ota_query() -> None:
             Firmware("2.1.8"),
         ),
         ({"code": 0, "msg": "Success", "data": []}, None),
+        ({"code": 40013, "msg": "invalid model", "data": []}, None),
     ],
 )
 def test_ota_response(response: dict[str, Any], firmware: Firmware | None) -> None:
@@ -131,14 +137,25 @@ async def test_lookup_uses_list_first(aresponses: ResponsesMockServer) -> None:
         "get",
         aresponses.Response(text=FIRMWARE_LIST),
     )
-    firmware = await fw.async_get_latest_firmware("EasyWeatherPro", "5.2.8")
+    firmware = await fw.async_get_latest_firmware("EasyWeather", "1.6.4")
     assert firmware is not None
-    assert firmware.version == "5.3.1"
+    assert firmware.version == "1.7.6"
     aresponses.assert_plan_strictly_followed()
 
 
 @pytest.mark.asyncio
-async def test_lookup_falls_back_to_ota(aresponses: ResponsesMockServer) -> None:
+@pytest.mark.parametrize(
+    "name,version,model",
+    [
+        ("GW2000A", "3.2.2", "GW2000A"),
+        ("EasyWeatherPro", "5.2.8", "EASYWEATHER"),
+        # Newer than the list's version, so that one is for other hardware:
+        ("EasyWeather", "5.2.8", "EASYWEATHER"),
+    ],
+)
+async def test_lookup_falls_back_to_ota(
+    aresponses: ResponsesMockServer, name: str, version: str, model: str
+) -> None:
     """Test that an unlisted device is looked up with an intact signed query."""
     aresponses.add(
         "download.ecowitt.net",
@@ -151,16 +168,16 @@ async def test_lookup_falls_back_to_ota(aresponses: ResponsesMockServer) -> None
         "/api/ota/v1/version/info",
         "get",
         aresponses.Response(
-            text='{"code": 0, "msg": "Success", "data": {"name": "V3.2.4"}}',
+            text='{"code": 0, "msg": "Success", "data": {"name": "V5.3.1"}}',
             content_type="text/html",
         ),
     )
     with patch.object(fw, "time", return_value=1719540356):
-        firmware = await fw.async_get_latest_firmware("GW2000A", "3.2.2")
-    assert firmware == Firmware("3.2.4")
-    assert aresponses.history[1].request.raw_path.split("?")[1] == fw.get_ota_query(
-        "GW2000A", "3.2.2", 1719540356
-    )
+        firmware = await fw.async_get_latest_firmware(name, version)
+    assert firmware == Firmware("5.3.1")
+    query = aresponses.history[1].request.raw_path.split("?")[1]
+    assert query == fw.get_ota_query(name, version, 1719540356)
+    assert f"&model={model}&" in query
 
 
 @pytest.mark.asyncio
