@@ -291,6 +291,8 @@ async def test_update_entity(mock_aiomqtt_client: MagicMock) -> None:
         assert config["state_topic"] == f"{TOPIC}/state"
         assert config["device"]["identifiers"] == ["abc123"]
         assert "command_topic" not in config
+        # Home Assistant leaves diagnostic entities out of its automatic dashboards:
+        assert "entity_category" not in config
         assert messages["availability"]["payload"] == b"online"
         assert json.loads(messages["state"]["payload"]) == {
             "installed_version": "5.2.8",

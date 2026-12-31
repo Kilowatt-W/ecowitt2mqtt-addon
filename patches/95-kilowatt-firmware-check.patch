@@ -357,7 +357,7 @@ index 0000000..808e818
 +                await response.text(errors="replace"), version
 +            )
 diff --git a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
-index 408c974..acc6f58 100644
+index 408c974..bc94a0b 100644
 --- a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
 +++ b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
 @@ -109,6 +109,12 @@ from ecowitt2mqtt.helpers.calculator.battery import (
@@ -406,7 +406,7 @@ index 408c974..acc6f58 100644
  
      async def _async_poll_soil_channel_names(self) -> None:
          """Poll the gateway for its soil channel names when they are stale.
-@@ -660,6 +678,123 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -660,6 +678,122 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
          LOGGER.debug("Soil channel names from gateway: %s", self._soil_channel_names)
          self._soil_channel_names_polled_at = now
  
@@ -498,7 +498,6 @@ index 408c974..acc6f58 100644
 +            config_topic=f"{base_topic}/config",
 +            device=self._get_discovery_device(device),
 +            device_class="firmware",
-+            entity_category=EntityCategory.DIAGNOSTIC,
 +            json_attributes_topic=f"{base_topic}/attributes",
 +            name="Firmware",
 +            retain=self._config.mqtt_retain,
@@ -530,7 +529,7 @@ index 408c974..acc6f58 100644
      def _get_data_point_key(
          self, payload_key: str, data_point: CalculatedDataPoint
      ) -> str:
-@@ -745,6 +880,16 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -745,6 +879,16 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
  
          return None
  
@@ -547,7 +546,7 @@ index 408c974..acc6f58 100644
      def _get_discovery_info(
          self, device: Device, payload_key: str, data_point: CalculatedDataPoint
      ) -> HassDiscoveryInfo:
-@@ -757,13 +902,7 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -757,13 +901,7 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
          discovery = HassDiscoveryInfo(
              availability_topic=f"{base_topic}/availability",
              config_topic=f"{base_topic}/config",
@@ -562,7 +561,7 @@ index 408c974..acc6f58 100644
              json_attributes_topic=f"{base_topic}/attributes",
              name=self._get_name(payload_key),
              retain=self._config.mqtt_retain,
-@@ -872,6 +1011,18 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -872,6 +1010,18 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
                      )
                  )
  
@@ -583,10 +582,10 @@ index 408c974..acc6f58 100644
          except MqttError:
 diff --git a/tests/helpers/test_firmware.py b/tests/helpers/test_firmware.py
 new file mode 100644
-index 0000000..bbc65fe
+index 0000000..ef2b20d
 --- /dev/null
 +++ b/tests/helpers/test_firmware.py
-@@ -0,0 +1,377 @@
+@@ -0,0 +1,379 @@
 +"""Define tests for the firmware lookup and the firmware update entity."""
 +
 +# pylint: disable=protected-access
@@ -880,6 +879,8 @@ index 0000000..bbc65fe
 +        assert config["state_topic"] == f"{TOPIC}/state"
 +        assert config["device"]["identifiers"] == ["abc123"]
 +        assert "command_topic" not in config
++        # Home Assistant leaves diagnostic entities out of its automatic dashboards:
++        assert "entity_category" not in config
 +        assert messages["availability"]["payload"] == b"online"
 +        assert json.loads(messages["state"]["payload"]) == {
 +            "installed_version": "5.2.8",

@@ -4,6 +4,8 @@
   default)
 - New options: `firmware_list_url` and `firmware_ota_url`, prefilled with Ecowitt's
   addresses
+- The firmware entity is no longer marked as diagnostic, so automatic dashboards show
+  it. If you already have it, reload the MQTT integration once
 
 # 2026.12.4 (Kilowatt-W)
 

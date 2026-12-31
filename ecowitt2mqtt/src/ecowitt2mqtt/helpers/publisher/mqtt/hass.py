@@ -766,7 +766,6 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
             config_topic=f"{base_topic}/config",
             device=self._get_discovery_device(device),
             device_class="firmware",
-            entity_category=EntityCategory.DIAGNOSTIC,
             json_attributes_topic=f"{base_topic}/attributes",
             name="Firmware",
             retain=self._config.mqtt_retain,
