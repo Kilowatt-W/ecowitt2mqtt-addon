@@ -633,7 +633,7 @@ index 0000000..ef9e10b
 +
 +    return payload_key
 diff --git a/tests/helpers/publisher/mqtt/test_hass_discovery.py b/tests/helpers/publisher/mqtt/test_hass_discovery.py
-index a27f018..0e8aa9e 100644
+index a27f018..ed0b100 100644
 --- a/tests/helpers/publisher/mqtt/test_hass_discovery.py
 +++ b/tests/helpers/publisher/mqtt/test_hass_discovery.py
 @@ -15,6 +15,8 @@ from ecowitt2mqtt.const import (
@@ -645,15 +645,17 @@ index a27f018..0e8aa9e 100644
      CONF_HASS_ENTITY_ID_PREFIX,
      CONF_HASS_EXPIRE_AFTER,
      CONF_OUTPUT_UNIT_ILLUMINANCE,
-@@ -28,6 +30,7 @@ from ecowitt2mqtt.helpers.calculator.battery import BatteryStrategy
+@@ -28,7 +30,9 @@ from ecowitt2mqtt.helpers.calculator.battery import BatteryStrategy
  from ecowitt2mqtt.helpers.device import Device
  from ecowitt2mqtt.helpers.publisher.factory import get_publishers
  from ecowitt2mqtt.helpers.publisher.mqtt.hass import (
 +    ENTITY_DESCRIPTIONS,
      GATEWAY_POLL_INTERVAL,
++    SENSOR_NAMES,
      HomeAssistantDiscoveryPublisher,
  )
-@@ -7171,3 +7174,224 @@ async def test_published_discovery_expiration(
+ from tests.common import TEST_CONFIG_JSON, TEST_HASS_ENTITY_ID_PREFIX
+@@ -7171,3 +7175,226 @@ async def test_published_discovery_expiration(
              assert "expire_after" not in payload
      assert sensor_count > 0
      assert binary_sensor_count > 0
@@ -718,7 +720,9 @@ index a27f018..0e8aa9e 100644
 +    configs = _get_published_configs(mock_aiomqtt_client)
 +    assert configs
 +    for payload_key, config in configs.items():
-+        assert config["name"] == payload_key
++        # Without friendly names, only the built-in (cwdot) names apply:
++        if payload_key not in SENSOR_NAMES and not payload_key.startswith("soil"):
++            assert config["name"] == payload_key
 +        assert "suggested_display_precision" not in config
 +
 +
