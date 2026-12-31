@@ -4,7 +4,7 @@ Home-Assistant-Add-on für Wetterstationen (Ecowitt WS2900/WS2910), Ausgabe per 
 
 ## Aufbau
 - `ecowitt2mqtt/src/`: vendored Source, NICHT direkt editieren (wird beim Sync ersetzt)
-- `patches/`: eigene Änderungen am Source (derzeit: `sensor_name_map` von cwdot)
+- `patches/`: eigene Änderungen am Source (`sensor_name_map` von cwdot; Quell-IP im Log von Kilowatt-W)
 - `ecowitt2mqtt/{Dockerfile,config.yaml,rootfs}`: Add-on-Wrapper
 
 ## Upstream

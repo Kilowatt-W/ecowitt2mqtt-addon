@@ -6,6 +6,7 @@
 - Base image 3.14-alpine3.24-2026.12.0; removed unused cryptography pin and piwheels index
 - Sync script now fails if a local patch does not apply
 - Copyright and maintainer notices added
+- Log now shows source IP, model and firmware for every incoming data submission
 
 # 2024.10.0
 

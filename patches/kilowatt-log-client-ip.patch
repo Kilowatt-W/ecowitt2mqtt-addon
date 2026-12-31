@@ -1,0 +1,17 @@
+diff --git a/ecowitt2mqtt/helpers/server.py b/ecowitt2mqtt/helpers/server.py
+index 4e545d7..f2d940b 100644
+--- a/ecowitt2mqtt/helpers/server.py
++++ b/ecowitt2mqtt/helpers/server.py
+@@ -88,6 +88,12 @@ class APIServer(ABC):
+             request: A FastAPI Request object.
+         """
+         payload = await self.async_parse_request_payload(request)
++        LOGGER.info(
++            "Received data from %s (model: %s, firmware: %s)",
++            request.client.host if request.client else "unknown",
++            payload.get("model", "unknown"),
++            payload.get("stationtype", "unknown"),
++        )
+         LOGGER.debug("Received data payload: %s", payload)
+ 
+         for callback in self._payload_received_callbacks:
