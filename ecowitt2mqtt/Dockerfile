@@ -5,7 +5,7 @@
 # Deshalb explizit + gepinnt statt ueber ARG BUILD_FROM:
 FROM ghcr.io/home-assistant/base-python:3.14-alpine3.24-2026.12.0
 
-ARG BUILD_VERSION="2026.12.2"
+ARG BUILD_VERSION="2026.12.3"
 
 ENV PIP_DEFAULT_TIMEOUT=100 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \

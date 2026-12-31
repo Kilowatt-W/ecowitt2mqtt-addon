@@ -9,6 +9,11 @@ configuration:
     name: Friendly entity names
     description: >-
       Use readable names for all known sensors. Your sensor name map still wins.
+  illuminance_sensor:
+    name: Illuminance sensor (lux)
+    description: >-
+      Add a separate illuminance sensor in lux next to solar radiation. The
+      existing solar radiation sensor stays as it is.
   gateway_host:
     name: Gateway host
     description: >-

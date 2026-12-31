@@ -1,3 +1,9 @@
+# 2026.12.3 (Kilowatt-W)
+
+- New option (off by default): `illuminance_sensor` adds a separate lux sensor
+  next to solar radiation (idea from jumpinf00l, reimplemented so that the
+  existing solar radiation sensor and its history stay untouched)
+
 # 2026.12.2 (Kilowatt-W)
 
 - New options (both off by default): `hass_discovery_friendly_names` and

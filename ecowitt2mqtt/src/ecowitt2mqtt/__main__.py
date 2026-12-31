@@ -24,6 +24,7 @@ from ecowitt2mqtt.const import (
     CONF_HASS_DISCOVERY_PREFIX,
     CONF_HASS_ENTITY_ID_PREFIX,
     CONF_HASS_EXPIRE_AFTER,
+    CONF_ILLUMINANCE_SENSOR,
     CONF_INPUT_DATA_FORMAT,
     CONF_INPUT_UNIT_SYSTEM,
     CONF_LOCALE,
@@ -67,6 +68,7 @@ from ecowitt2mqtt.const import (
     ENV_HASS_DISCOVERY_PREFIX,
     ENV_HASS_ENTITY_ID_PREFIX,
     ENV_HASS_EXPIRE_AFTER,
+    ENV_ILLUMINANCE_SENSOR,
     ENV_INPUT_DATA_FORMAT,
     ENV_INPUT_UNIT_SYSTEM,
     ENV_LOCALE,
@@ -113,6 +115,7 @@ ENV_VAR_TO_CONF_MAP = {
     ENV_HASS_DISCOVERY_PREFIX: CONF_HASS_DISCOVERY_PREFIX,
     ENV_HASS_ENTITY_ID_PREFIX: CONF_HASS_ENTITY_ID_PREFIX,
     ENV_HASS_EXPIRE_AFTER: CONF_HASS_EXPIRE_AFTER,
+    ENV_ILLUMINANCE_SENSOR: CONF_ILLUMINANCE_SENSOR,
     ENV_LOCALE: CONF_LOCALE,
     ENV_INPUT_DATA_FORMAT: CONF_INPUT_DATA_FORMAT,
     ENV_INPUT_UNIT_SYSTEM: CONF_INPUT_UNIT_SYSTEM,
@@ -274,6 +277,12 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
         dest=CONF_HASS_EXPIRE_AFTER,
         help="Seconds without an update before Home Assistant sensor values expire",
         metavar=CONF_HASS_EXPIRE_AFTER,
+    )
+    parser.add_argument(
+        "--illuminance-sensor",
+        action="store_true",
+        dest=CONF_ILLUMINANCE_SENSOR,
+        help="Add an illuminance data point (in lux) next to solar radiation",
     )
     parser.add_argument(
         "--input-data-format",

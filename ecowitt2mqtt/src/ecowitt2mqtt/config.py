@@ -135,6 +135,7 @@ class Config(BaseModel):
 
     # Optional data parameters:
     disable_calculated_data: bool = False
+    illuminance_sensor: bool = False
     input_data_format: InputDataFormat = InputDataFormat.ECOWITT
     precision: int | None = None
     raw_data: bool = False
@@ -279,6 +280,10 @@ class Config(BaseModel):
     validate_hass_discovery_friendly_names = field_validator(
         "hass_discovery_friendly_names", mode="before"
     )(validate_boolean)
+
+    validate_illuminance_sensor = field_validator("illuminance_sensor", mode="before")(
+        validate_boolean
+    )
 
     @field_validator("hass_expire_after", mode="before")
     @classmethod
