@@ -4,7 +4,7 @@ Home-Assistant-Add-on für Wetterstationen (Ecowitt WS2900/WS2910), Ausgabe per 
 
 ## Aufbau
 - `ecowitt2mqtt/src/`: vendored Source, NICHT direkt editieren (wird beim Sync ersetzt)
-- `patches/`: eigene Änderungen am Source (nummeriert, Reihenfolge ist relevant: cwdot Namen, Quell-IP im Log, Upstream-PRs #1434/#1445/#1393)
+- `patches/`: eigene Änderungen am Source (nummeriert, Reihenfolge ist relevant: cwdot Namen, Quell-IP im Log, Upstream-PRs #1434/#1445/#1393, dimatx Friendly Names/Präzision)
 - `ecowitt2mqtt/{Dockerfile,config.yaml,rootfs}`: Add-on-Wrapper
 
 ## Upstream
@@ -17,7 +17,7 @@ In einer Kopie von `src/`, Python 3.14: `pip install . pytest "pytest-asyncio>=1
 
 ## Offen
 - Werden #1434/#1445/#1393 upstream gemergt, das jeweilige Patch löschen
-- Fork dimatx (Friendly Names, Anzeigepräzision) noch nicht übernommen
+- Forks gelegentlich prüfen, siehe `FORKS.md`
 
 ## Lizenz
 MIT. Bestehende Copyright-Vermerke bleiben erhalten.

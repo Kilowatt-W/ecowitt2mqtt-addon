@@ -76,6 +76,14 @@ Seconds without an update before sensor values expire in Home Assistant. Leave e
 
 Custom entity names, for example `tempin=Living room;CH1=Raised bed`.
 
+## Option: `hass_discovery_friendly_names`
+
+Readable names for all known sensors (off by default). `sensor_name_map` and soil channel names take precedence.
+
+## Option: `hass_discovery_display_precision`
+
+Suggests decimals per unit to Home Assistant (off by default). For existing entities, reload the MQTT integration afterwards.
+
 ## Option: `input_data_format`
 
 The incoming data format to use. Possible values are:
@@ -217,7 +225,7 @@ It is synced via `update_from_upstream.sh`.
 This fork/consolidation is maintained by [Kilowatt-W](https://github.com/Kilowatt-W)
 (Wolfgang). It also includes the `sensor_name_map` feature contributed by
 [cwdot](https://github.com/cwdot/ecowitt2mqtt), and open upstream pull requests by
-dimatx (#1434), Mason10198 (#1445) and chrisbertsch (#1393).
+dimatx (#1434, friendly names and display precision), Mason10198 (#1445) and chrisbertsch (#1393).
 
 For a full list of all original authors and contributors to the upstream project,
 check [the contributor's page][contributors].

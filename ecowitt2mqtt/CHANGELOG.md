@@ -1,3 +1,8 @@
+# 2026.12.2 (Kilowatt-W)
+
+- New options (both off by default): `hass_discovery_friendly_names` and
+  `hass_discovery_display_precision` (from dimatx)
+
 # 2026.12.1 (Kilowatt-W)
 
 - New options: `sensor_name_map`, `gateway_host`, `hass_expire_after`

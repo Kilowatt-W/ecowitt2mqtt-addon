@@ -84,6 +84,12 @@ fi
 if bashio::config.has_value 'sensor_name_map'; then
   export ECOWITT2MQTT_SENSOR_NAME_MAP="$(bashio::config 'sensor_name_map')"
 fi
+if bashio::config.true 'hass_discovery_friendly_names'; then
+  ADDL_CONFIG_OPTIONS+=(--hass-discovery-friendly-names)
+fi
+if bashio::config.true 'hass_discovery_display_precision'; then
+  ADDL_CONFIG_OPTIONS+=(--hass-discovery-display-precision)
+fi
 if bashio::config.has_value 'hass_entity_id_prefix'; then
   ADDL_CONFIG_OPTIONS+=(--hass-entity-id-prefix="$(bashio::config 'hass_entity_id_prefix')")
 fi

@@ -35,6 +35,8 @@ schema:
   endpoint: "str?"
   gateway_host: "str?"
   hass_discovery_prefix: "str?"
+  hass_discovery_friendly_names: "bool?"
+  hass_discovery_display_precision: "bool?"
   hass_entity_id_prefix: "str?"
   hass_expire_after: "int(1,)?"
   input_data_format: "list(ambient_weather|ecowitt)"
@@ -59,4 +61,4 @@ services:
   - "mqtt:want"
 slug: ecowitt2mqtt
 url: "https://github.com/Kilowatt-W/ecowitt2mqtt-addon/tree/master/ecowitt2mqtt"
-version: "2026.12.1"
+version: "2026.12.2"

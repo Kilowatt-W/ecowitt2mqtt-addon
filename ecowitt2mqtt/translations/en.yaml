@@ -1,5 +1,14 @@
 ---
 configuration:
+  hass_discovery_display_precision:
+    name: Display precision
+    description: >-
+      Suggest a number of decimals per unit to Home Assistant. Published values
+      are not changed.
+  hass_discovery_friendly_names:
+    name: Friendly entity names
+    description: >-
+      Use readable names for all known sensors. Your sensor name map still wins.
   gateway_host:
     name: Gateway host
     description: >-
