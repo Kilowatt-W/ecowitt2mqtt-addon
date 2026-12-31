@@ -60,6 +60,7 @@ from ecowitt2mqtt.const import (
     DATA_POINT_SIMMER_INDEX,
     DATA_POINT_SIMMER_ZONE,
     DATA_POINT_SOLARRADIATION,
+    DATA_POINT_SOLARRADIATION_LUX,
     DATA_POINT_SOLARRADIATION_PERCEIVED,
     DATA_POINT_TF_CO2,
     DATA_POINT_THERMAL_PERCEPTION,
@@ -86,6 +87,7 @@ from ecowitt2mqtt.helpers.calculator.humidity import (
 )
 from ecowitt2mqtt.helpers.calculator.illuminance import (
     IlluminanceCalculator,
+    LuxCalculator,
     PerceivedIlluminanceCalculator,
 )
 from ecowitt2mqtt.helpers.calculator.leak import LeakCalculator
@@ -186,6 +188,7 @@ CALCULATOR_MAP: dict[str, type[Calculator]] = {
     DATA_POINT_SIMMER_INDEX: SimmerIndexCalculator,
     DATA_POINT_SIMMER_ZONE: SimmerZoneCalculator,
     DATA_POINT_SOLARRADIATION: IlluminanceCalculator,
+    DATA_POINT_SOLARRADIATION_LUX: LuxCalculator,
     DATA_POINT_SOLARRADIATION_PERCEIVED: PerceivedIlluminanceCalculator,
     DATA_POINT_TF_CO2: TemperatureCalculator,
     DATA_POINT_THERMAL_PERCEPTION: ThermalPerceptionCalculator,
@@ -296,6 +299,7 @@ class ProcessedData:
         DATA_POINT_SAFE_EXPOSURE_TIME_SKIN_TYPE_6,
         DATA_POINT_SIMMER_INDEX,
         DATA_POINT_SIMMER_ZONE,
+        DATA_POINT_SOLARRADIATION_LUX,
         DATA_POINT_SOLARRADIATION_PERCEIVED,
         DATA_POINT_THERMAL_PERCEPTION,
         DATA_POINT_WINDCHILL,
@@ -333,6 +337,11 @@ class ProcessedData:
             payload: A dictionary of keys to PreCalculatedValueType objects.
         """
         for key in self.CALCULATED_DATA_POINTS:
+            if (
+                key == DATA_POINT_SOLARRADIATION_LUX
+                and not self.config.illuminance_sensor
+            ):
+                continue
             if calculator := get_calculator_instance(self.config, key):
                 try:
                     self.output[key] = calculator.calculate_from_payload(payload)

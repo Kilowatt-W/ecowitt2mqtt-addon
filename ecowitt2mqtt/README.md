@@ -84,6 +84,10 @@ Readable names for all known sensors (off by default). `sensor_name_map` and soi
 
 Suggests decimals per unit to Home Assistant (off by default). For existing entities, reload the MQTT integration afterwards.
 
+## Option: `illuminance_sensor`
+
+Adds a separate illuminance sensor in lux (`solarradiation_lux`), calculated from solar radiation (off by default). The conversion is an approximation for sunlight. The existing solar radiation sensor and its history are not touched. Has no effect if `disable_calculated_data` is on.
+
 ## Option: `input_data_format`
 
 The incoming data format to use. Possible values are:

@@ -32,6 +32,7 @@ All credit for the underlying `ecowitt2mqtt` project goes to Aaron Bach and its 
 | [dimatx](https://github.com/dimatx/ecowitt2mqtt) | Geräteklasse Solarstrahlung (#1434), Friendly Names, Anzeigepräzision |
 | [Mason10198](https://github.com/Mason10198/ecowitt2mqtt) | `expire_after` (#1445) |
 | [chrisbertsch](https://github.com/chrisbertsch/ecowitt2mqtt) | Geräteklassen für Regen, Wind, Druck, Feuchte (#1393) |
+| [jumpinf00l](https://github.com/jumpinf00l/ecowitt2mqtt) | Idee für den Lux-Sensor (`illuminance_sensor`), eigene Umsetzung |
 
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg

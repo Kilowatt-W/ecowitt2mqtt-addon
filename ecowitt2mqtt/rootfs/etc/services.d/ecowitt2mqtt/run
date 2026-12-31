@@ -93,6 +93,9 @@ fi
 if bashio::config.has_value 'hass_entity_id_prefix'; then
   ADDL_CONFIG_OPTIONS+=(--hass-entity-id-prefix="$(bashio::config 'hass_entity_id_prefix')")
 fi
+if bashio::config.true 'illuminance_sensor'; then
+  ADDL_CONFIG_OPTIONS+=(--illuminance-sensor)
+fi
 if bashio::config.has_value 'input_data_format'; then
   ADDL_CONFIG_OPTIONS+=(--input-data-format="$(bashio::config 'input_data_format')")
 fi

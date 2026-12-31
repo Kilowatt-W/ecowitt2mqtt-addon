@@ -60,6 +60,36 @@ class IlluminanceCalculator(BaseIlluminanceCalculator):
         )
 
 
+class LuxCalculator(BaseIlluminanceCalculator):
+    """Define an illuminance calculator that always outputs lux."""
+
+    @property
+    def output_unit(self) -> str:
+        """Get the output unit of measurement for this calculation.
+
+        Returns:
+            A unit string.
+        """
+        return UnitOfIlluminance.LUX
+
+    @Calculator.requires_keys(DATA_POINT_SOLARRADIATION)
+    def calculate_from_payload(
+        self, payload: dict[str, PreCalculatedValueType]
+    ) -> CalculatedDataPoint:
+        """Perform the calculation.
+
+        Args:
+            payload: An Ecowitt data payload.
+
+        Returns:
+            A parsed CalculatedDataPoint object.
+        """
+        solar_rad = cast(float, payload[DATA_POINT_SOLARRADIATION])
+        return self.get_calculated_data_point(
+            solar_rad, unit_converter=IlluminanceConverter
+        )
+
+
 class PerceivedIlluminanceCalculator(BaseIlluminanceCalculator):
     """Define a perceived illuminance calculator."""
 

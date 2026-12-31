@@ -1,0 +1,305 @@
+diff --git a/ecowitt2mqtt/__main__.py b/ecowitt2mqtt/__main__.py
+index 9a8cd45..07316d8 100644
+--- a/ecowitt2mqtt/__main__.py
++++ b/ecowitt2mqtt/__main__.py
+@@ -24,6 +24,7 @@ from ecowitt2mqtt.const import (
+     CONF_HASS_DISCOVERY_PREFIX,
+     CONF_HASS_ENTITY_ID_PREFIX,
+     CONF_HASS_EXPIRE_AFTER,
++    CONF_ILLUMINANCE_SENSOR,
+     CONF_INPUT_DATA_FORMAT,
+     CONF_INPUT_UNIT_SYSTEM,
+     CONF_LOCALE,
+@@ -67,6 +68,7 @@ from ecowitt2mqtt.const import (
+     ENV_HASS_DISCOVERY_PREFIX,
+     ENV_HASS_ENTITY_ID_PREFIX,
+     ENV_HASS_EXPIRE_AFTER,
++    ENV_ILLUMINANCE_SENSOR,
+     ENV_INPUT_DATA_FORMAT,
+     ENV_INPUT_UNIT_SYSTEM,
+     ENV_LOCALE,
+@@ -113,6 +115,7 @@ ENV_VAR_TO_CONF_MAP = {
+     ENV_HASS_DISCOVERY_PREFIX: CONF_HASS_DISCOVERY_PREFIX,
+     ENV_HASS_ENTITY_ID_PREFIX: CONF_HASS_ENTITY_ID_PREFIX,
+     ENV_HASS_EXPIRE_AFTER: CONF_HASS_EXPIRE_AFTER,
++    ENV_ILLUMINANCE_SENSOR: CONF_ILLUMINANCE_SENSOR,
+     ENV_LOCALE: CONF_LOCALE,
+     ENV_INPUT_DATA_FORMAT: CONF_INPUT_DATA_FORMAT,
+     ENV_INPUT_UNIT_SYSTEM: CONF_INPUT_UNIT_SYSTEM,
+@@ -275,6 +278,12 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
+         help="Seconds without an update before Home Assistant sensor values expire",
+         metavar=CONF_HASS_EXPIRE_AFTER,
+     )
++    parser.add_argument(
++        "--illuminance-sensor",
++        action="store_true",
++        dest=CONF_ILLUMINANCE_SENSOR,
++        help="Add an illuminance data point (in lux) next to solar radiation",
++    )
+     parser.add_argument(
+         "--input-data-format",
+         dest=CONF_INPUT_DATA_FORMAT,
+diff --git a/ecowitt2mqtt/config.py b/ecowitt2mqtt/config.py
+index 06f45fc..535f39e 100644
+--- a/ecowitt2mqtt/config.py
++++ b/ecowitt2mqtt/config.py
+@@ -135,6 +135,7 @@ class Config(BaseModel):
+ 
+     # Optional data parameters:
+     disable_calculated_data: bool = False
++    illuminance_sensor: bool = False
+     input_data_format: InputDataFormat = InputDataFormat.ECOWITT
+     precision: int | None = None
+     raw_data: bool = False
+@@ -280,6 +281,10 @@ class Config(BaseModel):
+         "hass_discovery_friendly_names", mode="before"
+     )(validate_boolean)
+ 
++    validate_illuminance_sensor = field_validator("illuminance_sensor", mode="before")(
++        validate_boolean
++    )
++
+     @field_validator("hass_expire_after", mode="before")
+     @classmethod
+     def validate_hass_expire_after(cls, value: int | str | None) -> int | None:
+diff --git a/ecowitt2mqtt/const.py b/ecowitt2mqtt/const.py
+index 90b7a31..7b49f01 100644
+--- a/ecowitt2mqtt/const.py
++++ b/ecowitt2mqtt/const.py
+@@ -25,6 +25,7 @@ CONF_HASS_DISCOVERY_FRIENDLY_NAMES: Final = "hass_discovery_friendly_names"
+ CONF_HASS_DISCOVERY_PREFIX: Final = "hass_discovery_prefix"
+ CONF_HASS_ENTITY_ID_PREFIX: Final = "hass_entity_id_prefix"
+ CONF_HASS_EXPIRE_AFTER: Final = "hass_expire_after"
++CONF_ILLUMINANCE_SENSOR: Final = "illuminance_sensor"
+ CONF_INPUT_DATA_FORMAT: Final = "input_data_format"
+ CONF_INPUT_UNIT_SYSTEM: Final = "input_unit_system"
+ CONF_LOCALE: Final = "locale"
+@@ -122,6 +123,7 @@ DATA_POINT_SAFE_EXPOSURE_TIME_SKIN_TYPE_6: Final = "safe_exposure_time_skin_type
+ DATA_POINT_SIMMER_INDEX: Final = "simmerindex"
+ DATA_POINT_SIMMER_ZONE: Final = "simmerzone"
+ DATA_POINT_SOLARRADIATION: Final = "solarradiation"
++DATA_POINT_SOLARRADIATION_LUX: Final = "solarradiation_lux"
+ DATA_POINT_SOLARRADIATION_PERCEIVED: Final = "solarradiation_perceived"
+ DATA_POINT_S_RAIN_PIEZO: Final = "srain_piezo"
+ DATA_POINT_TEMP: Final = "temp"
+@@ -175,6 +177,7 @@ ENV_HASS_DISCOVERY_FRIENDLY_NAMES: Final = "ECOWITT2MQTT_HASS_DISCOVERY_FRIENDLY
+ ENV_HASS_DISCOVERY_PREFIX: Final = "ECOWITT2MQTT_HASS_DISCOVERY_PREFIX"
+ ENV_HASS_ENTITY_ID_PREFIX: Final = "ECOWITT2MQTT_HASS_ENTITY_ID_PREFIX"
+ ENV_HASS_EXPIRE_AFTER: Final = "ECOWITT2MQTT_HASS_EXPIRE_AFTER"
++ENV_ILLUMINANCE_SENSOR: Final = "ECOWITT2MQTT_ILLUMINANCE_SENSOR"
+ ENV_INPUT_DATA_FORMAT: Final = "ECOWITT2MQTT_INPUT_DATA_FORMAT"
+ ENV_INPUT_UNIT_SYSTEM: Final = "ECOWITT2MQTT_INPUT_UNIT_SYSTEM"
+ ENV_LOCALE: Final = "ECOWITT2MQTT_LOCALE"
+diff --git a/ecowitt2mqtt/data.py b/ecowitt2mqtt/data.py
+index ab170cc..e708cc8 100644
+--- a/ecowitt2mqtt/data.py
++++ b/ecowitt2mqtt/data.py
+@@ -60,6 +60,7 @@ from ecowitt2mqtt.const import (
+     DATA_POINT_SIMMER_INDEX,
+     DATA_POINT_SIMMER_ZONE,
+     DATA_POINT_SOLARRADIATION,
++    DATA_POINT_SOLARRADIATION_LUX,
+     DATA_POINT_SOLARRADIATION_PERCEIVED,
+     DATA_POINT_TF_CO2,
+     DATA_POINT_THERMAL_PERCEPTION,
+@@ -86,6 +87,7 @@ from ecowitt2mqtt.helpers.calculator.humidity import (
+ )
+ from ecowitt2mqtt.helpers.calculator.illuminance import (
+     IlluminanceCalculator,
++    LuxCalculator,
+     PerceivedIlluminanceCalculator,
+ )
+ from ecowitt2mqtt.helpers.calculator.leak import LeakCalculator
+@@ -186,6 +188,7 @@ CALCULATOR_MAP: dict[str, type[Calculator]] = {
+     DATA_POINT_SIMMER_INDEX: SimmerIndexCalculator,
+     DATA_POINT_SIMMER_ZONE: SimmerZoneCalculator,
+     DATA_POINT_SOLARRADIATION: IlluminanceCalculator,
++    DATA_POINT_SOLARRADIATION_LUX: LuxCalculator,
+     DATA_POINT_SOLARRADIATION_PERCEIVED: PerceivedIlluminanceCalculator,
+     DATA_POINT_TF_CO2: TemperatureCalculator,
+     DATA_POINT_THERMAL_PERCEPTION: ThermalPerceptionCalculator,
+@@ -296,6 +299,7 @@ class ProcessedData:
+         DATA_POINT_SAFE_EXPOSURE_TIME_SKIN_TYPE_6,
+         DATA_POINT_SIMMER_INDEX,
+         DATA_POINT_SIMMER_ZONE,
++        DATA_POINT_SOLARRADIATION_LUX,
+         DATA_POINT_SOLARRADIATION_PERCEIVED,
+         DATA_POINT_THERMAL_PERCEPTION,
+         DATA_POINT_WINDCHILL,
+@@ -333,6 +337,11 @@ class ProcessedData:
+             payload: A dictionary of keys to PreCalculatedValueType objects.
+         """
+         for key in self.CALCULATED_DATA_POINTS:
++            if (
++                key == DATA_POINT_SOLARRADIATION_LUX
++                and not self.config.illuminance_sensor
++            ):
++                continue
+             if calculator := get_calculator_instance(self.config, key):
+                 try:
+                     self.output[key] = calculator.calculate_from_payload(payload)
+diff --git a/ecowitt2mqtt/helpers/calculator/illuminance.py b/ecowitt2mqtt/helpers/calculator/illuminance.py
+index 59edf04..fc68b6f 100644
+--- a/ecowitt2mqtt/helpers/calculator/illuminance.py
++++ b/ecowitt2mqtt/helpers/calculator/illuminance.py
+@@ -60,6 +60,36 @@ class IlluminanceCalculator(BaseIlluminanceCalculator):
+         )
+ 
+ 
++class LuxCalculator(BaseIlluminanceCalculator):
++    """Define an illuminance calculator that always outputs lux."""
++
++    @property
++    def output_unit(self) -> str:
++        """Get the output unit of measurement for this calculation.
++
++        Returns:
++            A unit string.
++        """
++        return UnitOfIlluminance.LUX
++
++    @Calculator.requires_keys(DATA_POINT_SOLARRADIATION)
++    def calculate_from_payload(
++        self, payload: dict[str, PreCalculatedValueType]
++    ) -> CalculatedDataPoint:
++        """Perform the calculation.
++
++        Args:
++            payload: An Ecowitt data payload.
++
++        Returns:
++            A parsed CalculatedDataPoint object.
++        """
++        solar_rad = cast(float, payload[DATA_POINT_SOLARRADIATION])
++        return self.get_calculated_data_point(
++            solar_rad, unit_converter=IlluminanceConverter
++        )
++
++
+ class PerceivedIlluminanceCalculator(BaseIlluminanceCalculator):
+     """Define a perceived illuminance calculator."""
+ 
+diff --git a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
+index 1eeae09..408c974 100644
+--- a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
++++ b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
+@@ -73,6 +73,7 @@ from ecowitt2mqtt.const import (
+     DATA_POINT_SIMMER_INDEX,
+     DATA_POINT_SIMMER_ZONE,
+     DATA_POINT_SOLARRADIATION,
++    DATA_POINT_SOLARRADIATION_LUX,
+     DATA_POINT_SOLARRADIATION_PERCEIVED,
+     DATA_POINT_TF_CO2,
+     DATA_POINT_THERMAL_PERCEPTION,
+@@ -422,6 +423,10 @@ ENTITY_DESCRIPTIONS = {
+         device_class=DeviceClass.IRRADIANCE,
+         state_class=StateClass.MEASUREMENT,
+     ),
++    DATA_POINT_SOLARRADIATION_LUX: EntityDescription(
++        device_class=DeviceClass.ILLUMINANCE,
++        state_class=StateClass.MEASUREMENT,
++    ),
+     DATA_POINT_SOLARRADIATION_PERCEIVED: EntityDescription(
+         icon="mdi:weather-sunny",
+         state_class=StateClass.MEASUREMENT,
+diff --git a/tests/data/test_illuminance_sensor.py b/tests/data/test_illuminance_sensor.py
+new file mode 100644
+index 0000000..e65afef
+--- /dev/null
++++ b/tests/data/test_illuminance_sensor.py
+@@ -0,0 +1,95 @@
++"""Define tests for the optional illuminance (lux) data point."""
++
++from __future__ import annotations
++
++import json
++from typing import Any
++from unittest.mock import MagicMock
++
++import pytest
++
++from ecowitt2mqtt.const import (
++    CONF_DISABLE_CALCULATED_DATA,
++    CONF_HASS_DISCOVERY,
++    CONF_ILLUMINANCE_SENSOR,
++    CONF_OUTPUT_UNIT_ILLUMINANCE,
++    UnitOfIlluminance,
++)
++from ecowitt2mqtt.core import Ecowitt
++from ecowitt2mqtt.data import ProcessedData
++from ecowitt2mqtt.helpers.publisher.factory import get_publishers
++from tests.common import TEST_CONFIG_JSON
++
++ENABLED = TEST_CONFIG_JSON | {CONF_ILLUMINANCE_SENSOR: True}
++
++
++@pytest.mark.parametrize(
++    "config",
++    [
++        TEST_CONFIG_JSON,
++        ENABLED | {CONF_DISABLE_CALCULATED_DATA: True},
++    ],
++)
++def test_illuminance_absent(device_data: dict[str, Any], ecowitt: Ecowitt) -> None:
++    """Test that the data point needs the option and calculated data."""
++    output = ProcessedData(
++        ecowitt.configs.default_config, device_data | {"solarradiation": "100"}
++    ).output
++    assert "solarradiation_lux" not in output
++
++
++@pytest.mark.parametrize("config", [ENABLED])
++def test_illuminance_without_solar_sensor(
++    device_data: dict[str, Any], ecowitt: Ecowitt
++) -> None:
++    """Test that a station without a solar sensor doesn't get the data point."""
++    data = {k: v for k, v in device_data.items() if k != "solarradiation"}
++    output = ProcessedData(ecowitt.configs.default_config, data).output
++    assert "solarradiation_lux" not in output
++
++
++@pytest.mark.parametrize(
++    "config,solar_unit",
++    [
++        (ENABLED, UnitOfIlluminance.WATTS_PER_SQUARE_METER),
++        (
++            ENABLED | {CONF_OUTPUT_UNIT_ILLUMINANCE: UnitOfIlluminance.KILOLUX},
++            UnitOfIlluminance.KILOLUX,
++        ),
++    ],
++)
++@pytest.mark.parametrize("solar,lux", [("0", 0.0), ("100", 12658.2)])
++def test_illuminance_value(
++    device_data: dict[str, Any],
++    ecowitt: Ecowitt,
++    lux: float,
++    solar: str,
++    solar_unit: str,
++) -> None:
++    """Test that lux is always used and that solar radiation keeps its own unit."""
++    output = ProcessedData(
++        ecowitt.configs.default_config, device_data | {"solarradiation": solar}
++    ).output
++    assert output["solarradiation_lux"].value == pytest.approx(lux, abs=0.1)
++    assert output["solarradiation_lux"].unit == UnitOfIlluminance.LUX
++    assert output["solarradiation"].unit == solar_unit
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("config", [ENABLED | {CONF_HASS_DISCOVERY: True}])
++async def test_illuminance_discovery(
++    device_data: dict[str, Any], ecowitt: Ecowitt, mock_aiomqtt_client: MagicMock
++) -> None:
++    """Test Home Assistant discovery and that solar radiation is left alone."""
++    publishers = get_publishers(ecowitt.configs.default_config, mock_aiomqtt_client)
++    await publishers[0].async_publish(device_data | {"solarradiation": "100"})
++    configs = {
++        call.args[0].split("/")[-2]: json.loads(call.kwargs["payload"])
++        for call in mock_aiomqtt_client.publish.call_args_list
++        if call.args[0].endswith("/config")
++    }
++    assert configs["solarradiation_lux"]["device_class"] == "illuminance"
++    assert configs["solarradiation_lux"]["state_class"] == "measurement"
++    assert configs["solarradiation_lux"]["unit_of_measurement"] == "lx"
++    assert configs["solarradiation"]["device_class"] == "irradiance"
++    assert configs["solarradiation"]["unit_of_measurement"] == "W/m²"
