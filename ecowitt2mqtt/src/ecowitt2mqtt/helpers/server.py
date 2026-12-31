@@ -88,6 +88,12 @@ class APIServer(ABC):
             request: A FastAPI Request object.
         """
         payload = await self.async_parse_request_payload(request)
+        LOGGER.info(
+            "Received data from %s (model: %s, firmware: %s)",
+            request.client.host if request.client else "unknown",
+            payload.get("model", "unknown"),
+            payload.get("stationtype", "unknown"),
+        )
         LOGGER.debug("Received data payload: %s", payload)
 
         for callback in self._payload_received_callbacks:
