@@ -68,9 +68,18 @@ The `hass_entity_id_prefix` option defines a string prefix to prepend on all gen
 
 Asks Ecowitt's update servers once a day for the latest firmware and adds an update entity named "Firmware" to the station's device in Home Assistant (off by default). It appears with the second upload after the add-on starts. Nothing is ever installed: update the station with the Ecowitt app or its web interface as usual.
 
+- **Where to find it:** on the station's device page in the MQTT integration, as `update.…_firmware`. The badge on Home Assistant's settings page only counts updates that Home Assistant can install itself, so this one is not shown there.
 - **Unofficial:** the interface isn't documented by Ecowitt and may stop working. The weather data is not affected. If the servers can't be reached or don't know the station, the log says so.
 - **What is sent:** first, a public firmware list is downloaded, without any data about the station. If the station isn't on it (always the case for `EasyWeatherPro` V5.x), its firmware name and version are sent to a second service, together with a random MAC address instead of the real one. As with any download, Ecowitt sees your public IP address.
 - **Switching it off again:** the entity stays until you delete it from the MQTT integration.
+
+## Option: `firmware_list_url`
+
+Address of the firmware list that `firmware_update_check` searches first. Only change it if Ecowitt moves the list. Default: `https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt`
+
+## Option: `firmware_ota_url`
+
+Address of the service that `firmware_update_check` asks if the station isn't on the list; it receives the firmware name and version. Only change it if Ecowitt moves the service. Default: `https://ota.ecowitt.net/api/ota/v1/version/info`
 
 ## Option: `gateway_host`
 

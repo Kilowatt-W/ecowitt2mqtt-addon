@@ -729,7 +729,12 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
             self._firmware_checked_station_type = station_type
             self._firmware_next_check_at = now + FIRMWARE_CHECK_INTERVAL
             self._firmware_task = asyncio.create_task(
-                async_get_latest_firmware(name, version)
+                async_get_latest_firmware(
+                    name,
+                    version,
+                    self._config.firmware_list_url,
+                    self._config.firmware_ota_url,
+                )
             )
 
         if self._firmware is None:
@@ -761,7 +766,6 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
             config_topic=f"{base_topic}/config",
             device=self._get_discovery_device(device),
             device_class="firmware",
-            entity_category=EntityCategory.DIAGNOSTIC,
             json_attributes_topic=f"{base_topic}/attributes",
             name="Firmware",
             retain=self._config.mqtt_retain,

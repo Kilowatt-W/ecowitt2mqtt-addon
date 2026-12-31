@@ -1,3 +1,12 @@
+# 2026.12.5 (Kilowatt-W)
+
+- `firmware_update_check` is now always visible in the configuration (still off by
+  default)
+- New options: `firmware_list_url` and `firmware_ota_url`, prefilled with Ecowitt's
+  addresses
+- The firmware entity is no longer marked as diagnostic, so automatic dashboards show
+  it. If you already have it, reload the MQTT integration once
+
 # 2026.12.4 (Kilowatt-W)
 
 - New option (off by default): `firmware_update_check` asks Ecowitt once a day for the

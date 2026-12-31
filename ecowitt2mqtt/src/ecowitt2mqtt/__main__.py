@@ -17,6 +17,8 @@ from ecowitt2mqtt.const import (
     CONF_DIAGNOSTICS,
     CONF_DISABLE_CALCULATED_DATA,
     CONF_ENDPOINT,
+    CONF_FIRMWARE_LIST_URL,
+    CONF_FIRMWARE_OTA_URL,
     CONF_FIRMWARE_UPDATE_CHECK,
     CONF_GATEWAY_HOST,
     CONF_HASS_DISCOVERY,
@@ -52,6 +54,8 @@ from ecowitt2mqtt.const import (
     CONF_VERBOSE,
     DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE,
     DEFAULT_ENDPOINT,
+    DEFAULT_FIRMWARE_LIST_URL,
+    DEFAULT_FIRMWARE_OTA_URL,
     DEFAULT_HASS_DISCOVERY_PREFIX,
     DEFAULT_MQTT_PORT,
     DEFAULT_PORT,
@@ -62,6 +66,8 @@ from ecowitt2mqtt.const import (
     ENV_DIAGNOSTICS,
     ENV_DISABLE_CALCULATED_DATA,
     ENV_ENDPOINT,
+    ENV_FIRMWARE_LIST_URL,
+    ENV_FIRMWARE_OTA_URL,
     ENV_FIRMWARE_UPDATE_CHECK,
     ENV_GATEWAY_HOST,
     ENV_HASS_DISCOVERY,
@@ -110,6 +116,8 @@ ENV_VAR_TO_CONF_MAP = {
     ENV_DIAGNOSTICS: CONF_DIAGNOSTICS,
     ENV_DISABLE_CALCULATED_DATA: CONF_DISABLE_CALCULATED_DATA,
     ENV_ENDPOINT: CONF_ENDPOINT,
+    ENV_FIRMWARE_LIST_URL: CONF_FIRMWARE_LIST_URL,
+    ENV_FIRMWARE_OTA_URL: CONF_FIRMWARE_OTA_URL,
     ENV_FIRMWARE_UPDATE_CHECK: CONF_FIRMWARE_UPDATE_CHECK,
     ENV_GATEWAY_HOST: CONF_GATEWAY_HOST,
     ENV_HASS_DISCOVERY: CONF_HASS_DISCOVERY,
@@ -226,6 +234,24 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
             f"(default: {DEFAULT_ENDPOINT})"
         ),
         metavar=CONF_ENDPOINT,
+    )
+    parser.add_argument(
+        "--firmware-list-url",
+        dest=CONF_FIRMWARE_LIST_URL,
+        help=(
+            "The URL of the firmware list that is searched first "
+            f"(default: {DEFAULT_FIRMWARE_LIST_URL})"
+        ),
+        metavar=CONF_FIRMWARE_LIST_URL,
+    )
+    parser.add_argument(
+        "--firmware-ota-url",
+        dest=CONF_FIRMWARE_OTA_URL,
+        help=(
+            "The URL of the service that is asked if the device isn't on the list "
+            f"(default: {DEFAULT_FIRMWARE_OTA_URL})"
+        ),
+        metavar=CONF_FIRMWARE_OTA_URL,
     )
     parser.add_argument(
         "--firmware-update-check",

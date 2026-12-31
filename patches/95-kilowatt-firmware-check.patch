@@ -1,35 +1,68 @@
 diff --git a/ecowitt2mqtt/__main__.py b/ecowitt2mqtt/__main__.py
-index 07316d8..a4b119d 100644
+index 07316d8..de0520e 100644
 --- a/ecowitt2mqtt/__main__.py
 +++ b/ecowitt2mqtt/__main__.py
-@@ -17,6 +17,7 @@ from ecowitt2mqtt.const import (
+@@ -17,6 +17,9 @@ from ecowitt2mqtt.const import (
      CONF_DIAGNOSTICS,
      CONF_DISABLE_CALCULATED_DATA,
      CONF_ENDPOINT,
++    CONF_FIRMWARE_LIST_URL,
++    CONF_FIRMWARE_OTA_URL,
 +    CONF_FIRMWARE_UPDATE_CHECK,
      CONF_GATEWAY_HOST,
      CONF_HASS_DISCOVERY,
      CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
-@@ -61,6 +62,7 @@ from ecowitt2mqtt.const import (
+@@ -51,6 +54,8 @@ from ecowitt2mqtt.const import (
+     CONF_VERBOSE,
+     DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE,
+     DEFAULT_ENDPOINT,
++    DEFAULT_FIRMWARE_LIST_URL,
++    DEFAULT_FIRMWARE_OTA_URL,
+     DEFAULT_HASS_DISCOVERY_PREFIX,
+     DEFAULT_MQTT_PORT,
+     DEFAULT_PORT,
+@@ -61,6 +66,9 @@ from ecowitt2mqtt.const import (
      ENV_DIAGNOSTICS,
      ENV_DISABLE_CALCULATED_DATA,
      ENV_ENDPOINT,
++    ENV_FIRMWARE_LIST_URL,
++    ENV_FIRMWARE_OTA_URL,
 +    ENV_FIRMWARE_UPDATE_CHECK,
      ENV_GATEWAY_HOST,
      ENV_HASS_DISCOVERY,
      ENV_HASS_DISCOVERY_DISPLAY_PRECISION,
-@@ -108,6 +110,7 @@ ENV_VAR_TO_CONF_MAP = {
+@@ -108,6 +116,9 @@ ENV_VAR_TO_CONF_MAP = {
      ENV_DIAGNOSTICS: CONF_DIAGNOSTICS,
      ENV_DISABLE_CALCULATED_DATA: CONF_DISABLE_CALCULATED_DATA,
      ENV_ENDPOINT: CONF_ENDPOINT,
++    ENV_FIRMWARE_LIST_URL: CONF_FIRMWARE_LIST_URL,
++    ENV_FIRMWARE_OTA_URL: CONF_FIRMWARE_OTA_URL,
 +    ENV_FIRMWARE_UPDATE_CHECK: CONF_FIRMWARE_UPDATE_CHECK,
      ENV_GATEWAY_HOST: CONF_GATEWAY_HOST,
      ENV_HASS_DISCOVERY: CONF_HASS_DISCOVERY,
      ENV_HASS_DISCOVERY_DISPLAY_PRECISION: CONF_HASS_DISCOVERY_DISPLAY_PRECISION,
-@@ -224,6 +227,15 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
+@@ -224,6 +235,33 @@ def get_cli_arguments(args: list[str]) -> dict[str, Any]:
          ),
          metavar=CONF_ENDPOINT,
      )
++    parser.add_argument(
++        "--firmware-list-url",
++        dest=CONF_FIRMWARE_LIST_URL,
++        help=(
++            "The URL of the firmware list that is searched first "
++            f"(default: {DEFAULT_FIRMWARE_LIST_URL})"
++        ),
++        metavar=CONF_FIRMWARE_LIST_URL,
++    )
++    parser.add_argument(
++        "--firmware-ota-url",
++        dest=CONF_FIRMWARE_OTA_URL,
++        help=(
++            "The URL of the service that is asked if the device isn't on the list "
++            f"(default: {DEFAULT_FIRMWARE_OTA_URL})"
++        ),
++        metavar=CONF_FIRMWARE_OTA_URL,
++    )
 +    parser.add_argument(
 +        "--firmware-update-check",
 +        action="store_true",
@@ -43,18 +76,29 @@ index 07316d8..a4b119d 100644
          "--gateway-host",
          dest=CONF_GATEWAY_HOST,
 diff --git a/ecowitt2mqtt/config.py b/ecowitt2mqtt/config.py
-index 535f39e..4aa06ea 100644
+index 535f39e..c842179 100644
 --- a/ecowitt2mqtt/config.py
 +++ b/ecowitt2mqtt/config.py
-@@ -146,6 +146,7 @@ class Config(BaseModel):
+@@ -30,6 +30,8 @@ from ecowitt2mqtt.const import (
+     CONF_VERBOSE,
+     DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE,
+     DEFAULT_ENDPOINT,
++    DEFAULT_FIRMWARE_LIST_URL,
++    DEFAULT_FIRMWARE_OTA_URL,
+     DEFAULT_HASS_DISCOVERY_PREFIX,
+     DEFAULT_MQTT_PORT,
+     DEFAULT_PORT,
+@@ -146,6 +148,9 @@ class Config(BaseModel):
      hass_discovery_friendly_names: bool = False
      hass_discovery_prefix: str = DEFAULT_HASS_DISCOVERY_PREFIX
      hass_entity_id_prefix: str | None = None
++    firmware_list_url: str = DEFAULT_FIRMWARE_LIST_URL
++    firmware_ota_url: str = DEFAULT_FIRMWARE_OTA_URL
 +    firmware_update_check: bool = False
      gateway_host: str | None = None
      sensor_name_map: dict[str, str] = {}
      hass_expire_after: int | None = None
-@@ -269,6 +270,10 @@ class Config(BaseModel):
+@@ -269,6 +274,10 @@ class Config(BaseModel):
          "disable_calculated_data", mode="before"
      )(validate_boolean)
  
@@ -66,31 +110,52 @@ index 535f39e..4aa06ea 100644
          validate_boolean
      )
 diff --git a/ecowitt2mqtt/const.py b/ecowitt2mqtt/const.py
-index 7b49f01..1cee71b 100644
+index 7b49f01..4a6ff51 100644
 --- a/ecowitt2mqtt/const.py
 +++ b/ecowitt2mqtt/const.py
-@@ -17,6 +17,7 @@ CONF_DEFAULT_BATTERY_STRATEGY: Final = "default_battery_strategy"
+@@ -17,6 +17,9 @@ CONF_DEFAULT_BATTERY_STRATEGY: Final = "default_battery_strategy"
  CONF_DIAGNOSTICS: Final = "diagnostics"
  CONF_DISABLE_CALCULATED_DATA: Final = "disable_calculated_data"
  CONF_ENDPOINT: Final = "endpoint"
++CONF_FIRMWARE_LIST_URL: Final = "firmware_list_url"
++CONF_FIRMWARE_OTA_URL: Final = "firmware_ota_url"
 +CONF_FIRMWARE_UPDATE_CHECK: Final = "firmware_update_check"
  CONF_GATEWAY_HOST: Final = "gateway_host"
  CONF_GATEWAYS: Final = "gateways"
  CONF_HASS_DISCOVERY: Final = "hass_discovery"
-@@ -168,6 +169,7 @@ ENV_DEFAULT_BATTERY_STRATEGY: Final = "ECOWITT2MQTT_DEFAULT_BATTERY_STRATEGY"
+@@ -156,6 +159,16 @@ DATA_POINT_YRAIN_PIEZO: Final = "yrain_piezo"
+ # Defaults:
+ DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE: Final = 1
+ DEFAULT_ENDPOINT: Final = "/data/report"
++# A plain list of the latest versions for older devices (including the V1.x generation of
++# the "EasyWeather" WiFi module in consoles like the WS2900). Asking for it reveals
++# nothing about the device:
++DEFAULT_FIRMWARE_LIST_URL = (
++    "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
++)
++
++# The service newer devices ask themselves; it needs a model, a version and a MAC:
++DEFAULT_FIRMWARE_OTA_URL = "https://ota.ecowitt.net/api/ota/v1/version/info"
++
+ DEFAULT_HASS_DISCOVERY_PREFIX: Final = "homeassistant"
+ DEFAULT_MQTT_PORT: Final = 1883
+ DEFAULT_PORT: Final = 8080
+@@ -168,6 +181,9 @@ ENV_DEFAULT_BATTERY_STRATEGY: Final = "ECOWITT2MQTT_DEFAULT_BATTERY_STRATEGY"
  ENV_DIAGNOSTICS: Final = "ECOWITT2MQTT_DIAGNOSTICS"
  ENV_DISABLE_CALCULATED_DATA: Final = "ECOWITT2MQTT_DISABLE_CALCULATED_DATA"
  ENV_ENDPOINT: Final = "ECOWITT2MQTT_ENDPOINT"
++ENV_FIRMWARE_LIST_URL: Final = "ECOWITT2MQTT_FIRMWARE_LIST_URL"
++ENV_FIRMWARE_OTA_URL: Final = "ECOWITT2MQTT_FIRMWARE_OTA_URL"
 +ENV_FIRMWARE_UPDATE_CHECK: Final = "ECOWITT2MQTT_FIRMWARE_UPDATE_CHECK"
  ENV_GATEWAY_HOST: Final = "ECOWITT2MQTT_GATEWAY_HOST"
  ENV_HASS_DISCOVERY: Final = "ECOWITT2MQTT_HASS_DISCOVERY"
  ENV_HASS_DISCOVERY_DISPLAY_PRECISION: Final = (
 diff --git a/ecowitt2mqtt/helpers/firmware.py b/ecowitt2mqtt/helpers/firmware.py
 new file mode 100644
-index 0000000..3d1c7c9
+index 0000000..808e818
 --- /dev/null
 +++ b/ecowitt2mqtt/helpers/firmware.py
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,200 @@
 +"""Define helpers to look up the latest firmware Ecowitt offers for a device.
 +
 +Neither of the two services used here is officially documented. The lookups follow
@@ -114,13 +179,6 @@ index 0000000..3d1c7c9
 +
 +DEFAULT_TIMEOUT = 10
 +
-+# A plain list of the latest versions for older devices (including the V1.x generation of
-+# the "EasyWeather" WiFi module in consoles like the WS2900). Asking for it reveals
-+# nothing about the device:
-+FIRMWARE_LIST_URL = "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
-+
-+# The service newer devices ask themselves; it needs a model, a version and a MAC:
-+FIRMWARE_OTA_URL = "https://ota.ecowitt.net/api/ota/v1/version/info"
 +FIRMWARE_OTA_SALT = "@ecowittnet"
 +FIRMWARE_OTA_INVALID_MODEL = 40013
 +FIRMWARE_OTA_UP_TO_DATE = "The firmware is up to date"
@@ -266,18 +324,22 @@ index 0000000..3d1c7c9
 +    return Firmware(versions[-1], notes or None)
 +
 +
-+async def async_get_latest_firmware(name: str, version: str) -> Firmware | None:
++async def async_get_latest_firmware(
++    name: str, version: str, list_url: str, ota_url: str
++) -> Firmware | None:
 +    """Get the latest firmware Ecowitt offers for a device.
 +
 +    Args:
 +        name: The firmware name.
 +        version: The installed version (without the leading "V").
++        list_url: The URL of the firmware list.
++        ota_url: The URL of the OTA service.
 +
 +    Returns:
 +        A Firmware object or None if Ecowitt doesn't know the device.
 +    """
 +    async with ClientSession(timeout=ClientTimeout(total=DEFAULT_TIMEOUT)) as session:
-+        async with session.get(FIRMWARE_LIST_URL) as response:
++        async with session.get(list_url) as response:
 +            response.raise_for_status()
 +            firmware_list = await response.text(errors="replace")
 +        firmware = get_firmware_from_list(firmware_list, name)
@@ -288,14 +350,14 @@ index 0000000..3d1c7c9
 +
 +        # The signature covers the query exactly as sent, so it must not be re-encoded:
 +        query = get_ota_query(name, version, int(time()))
-+        url = URL(f"{FIRMWARE_OTA_URL}?{query}", encoded=True)
++        url = URL(f"{ota_url.rstrip('?')}?{query}", encoded=True)
 +        async with session.get(url) as response:
 +            response.raise_for_status()
 +            return get_firmware_from_ota_response(
 +                await response.text(errors="replace"), version
 +            )
 diff --git a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
-index 408c974..79e1741 100644
+index 408c974..bc94a0b 100644
 --- a/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
 +++ b/ecowitt2mqtt/helpers/publisher/mqtt/hass.py
 @@ -109,6 +109,12 @@ from ecowitt2mqtt.helpers.calculator.battery import (
@@ -344,7 +406,7 @@ index 408c974..79e1741 100644
  
      async def _async_poll_soil_channel_names(self) -> None:
          """Poll the gateway for its soil channel names when they are stale.
-@@ -660,6 +678,118 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -660,6 +678,122 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
          LOGGER.debug("Soil channel names from gateway: %s", self._soil_channel_names)
          self._soil_channel_names_polled_at = now
  
@@ -399,7 +461,12 @@ index 408c974..79e1741 100644
 +            self._firmware_checked_station_type = station_type
 +            self._firmware_next_check_at = now + FIRMWARE_CHECK_INTERVAL
 +            self._firmware_task = asyncio.create_task(
-+                async_get_latest_firmware(name, version)
++                async_get_latest_firmware(
++                    name,
++                    version,
++                    self._config.firmware_list_url,
++                    self._config.firmware_ota_url,
++                )
 +            )
 +
 +        if self._firmware is None:
@@ -431,7 +498,6 @@ index 408c974..79e1741 100644
 +            config_topic=f"{base_topic}/config",
 +            device=self._get_discovery_device(device),
 +            device_class="firmware",
-+            entity_category=EntityCategory.DIAGNOSTIC,
 +            json_attributes_topic=f"{base_topic}/attributes",
 +            name="Firmware",
 +            retain=self._config.mqtt_retain,
@@ -463,7 +529,7 @@ index 408c974..79e1741 100644
      def _get_data_point_key(
          self, payload_key: str, data_point: CalculatedDataPoint
      ) -> str:
-@@ -745,6 +875,16 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -745,6 +879,16 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
  
          return None
  
@@ -480,7 +546,7 @@ index 408c974..79e1741 100644
      def _get_discovery_info(
          self, device: Device, payload_key: str, data_point: CalculatedDataPoint
      ) -> HassDiscoveryInfo:
-@@ -757,13 +897,7 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -757,13 +901,7 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
          discovery = HassDiscoveryInfo(
              availability_topic=f"{base_topic}/availability",
              config_topic=f"{base_topic}/config",
@@ -495,7 +561,7 @@ index 408c974..79e1741 100644
              json_attributes_topic=f"{base_topic}/attributes",
              name=self._get_name(payload_key),
              retain=self._config.mqtt_retain,
-@@ -872,6 +1006,18 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
+@@ -872,6 +1010,18 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
                      )
                  )
  
@@ -516,10 +582,10 @@ index 408c974..79e1741 100644
          except MqttError:
 diff --git a/tests/helpers/test_firmware.py b/tests/helpers/test_firmware.py
 new file mode 100644
-index 0000000..acb0c5f
+index 0000000..ef2b20d
 --- /dev/null
 +++ b/tests/helpers/test_firmware.py
-@@ -0,0 +1,328 @@
+@@ -0,0 +1,379 @@
 +"""Define tests for the firmware lookup and the firmware update entity."""
 +
 +# pylint: disable=protected-access
@@ -536,9 +602,13 @@ index 0000000..acb0c5f
 +
 +from ecowitt2mqtt.config import Configs
 +from ecowitt2mqtt.const import (
++    CONF_FIRMWARE_LIST_URL,
++    CONF_FIRMWARE_OTA_URL,
 +    CONF_FIRMWARE_UPDATE_CHECK,
 +    CONF_HASS_DISCOVERY,
 +    CONF_HASS_ENTITY_ID_PREFIX,
++    DEFAULT_FIRMWARE_LIST_URL,
++    DEFAULT_FIRMWARE_OTA_URL,
 +)
 +from ecowitt2mqtt.helpers import firmware as fw
 +from ecowitt2mqtt.helpers.firmware import Firmware, FirmwareError
@@ -562,6 +632,7 @@ index 0000000..acb0c5f
 +VER =
 +"""
 +
++URLS = (DEFAULT_FIRMWARE_LIST_URL, DEFAULT_FIRMWARE_OTA_URL)
 +LOOKUP = "ecowitt2mqtt.helpers.publisher.mqtt.hass.async_get_latest_firmware"
 +MONOTONIC = "ecowitt2mqtt.helpers.publisher.mqtt.hass.monotonic"
 +TOPIC = "homeassistant/update/abc123/firmware"
@@ -659,7 +730,7 @@ index 0000000..acb0c5f
 +        "get",
 +        aresponses.Response(text=FIRMWARE_LIST),
 +    )
-+    firmware = await fw.async_get_latest_firmware("EasyWeather", "1.6.4")
++    firmware = await fw.async_get_latest_firmware("EasyWeather", "1.6.4", *URLS)
 +    assert firmware is not None
 +    assert firmware.version == "1.7.6"
 +    aresponses.assert_plan_strictly_followed()
@@ -695,11 +766,55 @@ index 0000000..acb0c5f
 +        ),
 +    )
 +    with patch.object(fw, "time", return_value=1719540356):
-+        firmware = await fw.async_get_latest_firmware(name, version)
++        firmware = await fw.async_get_latest_firmware(name, version, *URLS)
 +    assert firmware == Firmware("5.3.1")
 +    query = aresponses.history[1].request.raw_path.split("?")[1]
 +    assert query == fw.get_ota_query(name, version, 1719540356)
 +    assert f"&model={model}&" in query
++
++
++@pytest.mark.asyncio
++async def test_custom_urls(
++    aresponses: ResponsesMockServer, mock_aiomqtt_client: MagicMock
++) -> None:
++    """Test that configured URLs replace Ecowitt's."""
++    aresponses.add(
++        "list.example.com", "/fw", "get", aresponses.Response(text=FIRMWARE_LIST)
++    )
++    aresponses.add(
++        "ota.example.com",
++        "/info",
++        "get",
++        aresponses.Response(
++            text='{"code": 0, "msg": "Success", "data": {"name": "V5.3.1"}}'
++        ),
++    )
++    publisher = get_publisher(
++        mock_aiomqtt_client,
++        **{
++            CONF_FIRMWARE_LIST_URL: "http://list.example.com/fw",
++            CONF_FIRMWARE_OTA_URL: "http://ota.example.com/info?",
++        },
++    )
++    await publish(publisher, mock_aiomqtt_client, "5.2.8")
++    assert publisher._firmware_task is not None
++    assert await publisher._firmware_task == Firmware("5.3.1")
++    aresponses.assert_plan_strictly_followed()
++
++
++@pytest.mark.asyncio
++async def test_invalid_url_keeps_data_flowing(
++    caplog: pytest.LogCaptureFixture, mock_aiomqtt_client: MagicMock
++) -> None:
++    """Test that a mistyped URL only affects the firmware check."""
++    publisher = get_publisher(
++        mock_aiomqtt_client, **{CONF_FIRMWARE_LIST_URL: "not a url"}
++    )
++    for _ in range(2):
++        assert await publish(publisher, mock_aiomqtt_client, "5.2.8") == {}
++        await asyncio.sleep(0.05)
++        assert mock_aiomqtt_client.publish.await_count > 0
++    assert "Unable to check for firmware updates" in caplog.text
 +
 +
 +@pytest.mark.asyncio
@@ -712,7 +827,7 @@ index 0000000..acb0c5f
 +        aresponses.Response(status=500),
 +    )
 +    with pytest.raises(ClientResponseError):
-+        await fw.async_get_latest_firmware("GW1000", "1.7.3")
++        await fw.async_get_latest_firmware("GW1000", "1.7.3", *URLS)
 +
 +
 +def get_publisher(client: MagicMock, **config: Any) -> HomeAssistantDiscoveryPublisher:
@@ -764,6 +879,8 @@ index 0000000..acb0c5f
 +        assert config["state_topic"] == f"{TOPIC}/state"
 +        assert config["device"]["identifiers"] == ["abc123"]
 +        assert "command_topic" not in config
++        # Home Assistant leaves diagnostic entities out of its automatic dashboards:
++        assert "entity_category" not in config
 +        assert messages["availability"]["payload"] == b"online"
 +        assert json.loads(messages["state"]["payload"]) == {
 +            "installed_version": "5.2.8",
@@ -776,7 +893,7 @@ index 0000000..acb0c5f
 +            "availability",
 +            "state",
 +        }
-+        lookup.assert_awaited_once_with("EasyWeatherPro", "5.2.8")
++        lookup.assert_awaited_once_with("EasyWeatherPro", "5.2.8", *URLS)
 +
 +        # An installed update shows right away and starts a new lookup:
 +        messages = await publish(publisher, client, "5.3.1")

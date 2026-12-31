@@ -14,6 +14,9 @@ options:
   diagnostics: false
   disable_calculated_data: false
   endpoint: /data/report
+  firmware_list_url: "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
+  firmware_ota_url: "https://ota.ecowitt.net/api/ota/v1/version/info"
+  firmware_update_check: false
   hass_discovery_prefix: homeassistant
   input_data_format: ecowitt
   input_unit_system: imperial
@@ -33,7 +36,9 @@ schema:
   diagnostics: "bool"
   disable_calculated_data: "bool"
   endpoint: "str?"
-  firmware_update_check: "bool?"
+  firmware_list_url: "url?"
+  firmware_ota_url: "url?"
+  firmware_update_check: "bool"
   gateway_host: "str?"
   hass_discovery_prefix: "str?"
   hass_discovery_friendly_names: "bool?"
@@ -63,4 +68,4 @@ services:
   - "mqtt:want"
 slug: ecowitt2mqtt
 url: "https://github.com/Kilowatt-W/ecowitt2mqtt-addon/tree/master/ecowitt2mqtt"
-version: "2026.12.4"
+version: "2026.12.5"

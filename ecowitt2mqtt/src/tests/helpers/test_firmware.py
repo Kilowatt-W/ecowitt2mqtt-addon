@@ -14,9 +14,13 @@ from aresponses import ResponsesMockServer
 
 from ecowitt2mqtt.config import Configs
 from ecowitt2mqtt.const import (
+    CONF_FIRMWARE_LIST_URL,
+    CONF_FIRMWARE_OTA_URL,
     CONF_FIRMWARE_UPDATE_CHECK,
     CONF_HASS_DISCOVERY,
     CONF_HASS_ENTITY_ID_PREFIX,
+    DEFAULT_FIRMWARE_LIST_URL,
+    DEFAULT_FIRMWARE_OTA_URL,
 )
 from ecowitt2mqtt.helpers import firmware as fw
 from ecowitt2mqtt.helpers.firmware import Firmware, FirmwareError
@@ -40,6 +44,7 @@ NOTES240524 = New Firmware EasyWeatherV1.6.7
 VER =
 """
 
+URLS = (DEFAULT_FIRMWARE_LIST_URL, DEFAULT_FIRMWARE_OTA_URL)
 LOOKUP = "ecowitt2mqtt.helpers.publisher.mqtt.hass.async_get_latest_firmware"
 MONOTONIC = "ecowitt2mqtt.helpers.publisher.mqtt.hass.monotonic"
 TOPIC = "homeassistant/update/abc123/firmware"
@@ -137,7 +142,7 @@ async def test_lookup_uses_list_first(aresponses: ResponsesMockServer) -> None:
         "get",
         aresponses.Response(text=FIRMWARE_LIST),
     )
-    firmware = await fw.async_get_latest_firmware("EasyWeather", "1.6.4")
+    firmware = await fw.async_get_latest_firmware("EasyWeather", "1.6.4", *URLS)
     assert firmware is not None
     assert firmware.version == "1.7.6"
     aresponses.assert_plan_strictly_followed()
@@ -173,11 +178,55 @@ async def test_lookup_falls_back_to_ota(
         ),
     )
     with patch.object(fw, "time", return_value=1719540356):
-        firmware = await fw.async_get_latest_firmware(name, version)
+        firmware = await fw.async_get_latest_firmware(name, version, *URLS)
     assert firmware == Firmware("5.3.1")
     query = aresponses.history[1].request.raw_path.split("?")[1]
     assert query == fw.get_ota_query(name, version, 1719540356)
     assert f"&model={model}&" in query
+
+
+@pytest.mark.asyncio
+async def test_custom_urls(
+    aresponses: ResponsesMockServer, mock_aiomqtt_client: MagicMock
+) -> None:
+    """Test that configured URLs replace Ecowitt's."""
+    aresponses.add(
+        "list.example.com", "/fw", "get", aresponses.Response(text=FIRMWARE_LIST)
+    )
+    aresponses.add(
+        "ota.example.com",
+        "/info",
+        "get",
+        aresponses.Response(
+            text='{"code": 0, "msg": "Success", "data": {"name": "V5.3.1"}}'
+        ),
+    )
+    publisher = get_publisher(
+        mock_aiomqtt_client,
+        **{
+            CONF_FIRMWARE_LIST_URL: "http://list.example.com/fw",
+            CONF_FIRMWARE_OTA_URL: "http://ota.example.com/info?",
+        },
+    )
+    await publish(publisher, mock_aiomqtt_client, "5.2.8")
+    assert publisher._firmware_task is not None
+    assert await publisher._firmware_task == Firmware("5.3.1")
+    aresponses.assert_plan_strictly_followed()
+
+
+@pytest.mark.asyncio
+async def test_invalid_url_keeps_data_flowing(
+    caplog: pytest.LogCaptureFixture, mock_aiomqtt_client: MagicMock
+) -> None:
+    """Test that a mistyped URL only affects the firmware check."""
+    publisher = get_publisher(
+        mock_aiomqtt_client, **{CONF_FIRMWARE_LIST_URL: "not a url"}
+    )
+    for _ in range(2):
+        assert await publish(publisher, mock_aiomqtt_client, "5.2.8") == {}
+        await asyncio.sleep(0.05)
+        assert mock_aiomqtt_client.publish.await_count > 0
+    assert "Unable to check for firmware updates" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -190,7 +239,7 @@ async def test_lookup_http_error(aresponses: ResponsesMockServer) -> None:
         aresponses.Response(status=500),
     )
     with pytest.raises(ClientResponseError):
-        await fw.async_get_latest_firmware("GW1000", "1.7.3")
+        await fw.async_get_latest_firmware("GW1000", "1.7.3", *URLS)
 
 
 def get_publisher(client: MagicMock, **config: Any) -> HomeAssistantDiscoveryPublisher:
@@ -242,6 +291,8 @@ async def test_update_entity(mock_aiomqtt_client: MagicMock) -> None:
         assert config["state_topic"] == f"{TOPIC}/state"
         assert config["device"]["identifiers"] == ["abc123"]
         assert "command_topic" not in config
+        # Home Assistant leaves diagnostic entities out of its automatic dashboards:
+        assert "entity_category" not in config
         assert messages["availability"]["payload"] == b"online"
         assert json.loads(messages["state"]["payload"]) == {
             "installed_version": "5.2.8",
@@ -254,7 +305,7 @@ async def test_update_entity(mock_aiomqtt_client: MagicMock) -> None:
             "availability",
             "state",
         }
-        lookup.assert_awaited_once_with("EasyWeatherPro", "5.2.8")
+        lookup.assert_awaited_once_with("EasyWeatherPro", "5.2.8", *URLS)
 
         # An installed update shows right away and starts a new lookup:
         messages = await publish(publisher, client, "5.3.1")

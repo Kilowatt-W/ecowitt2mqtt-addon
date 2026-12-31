@@ -17,6 +17,8 @@ CONF_DEFAULT_BATTERY_STRATEGY: Final = "default_battery_strategy"
 CONF_DIAGNOSTICS: Final = "diagnostics"
 CONF_DISABLE_CALCULATED_DATA: Final = "disable_calculated_data"
 CONF_ENDPOINT: Final = "endpoint"
+CONF_FIRMWARE_LIST_URL: Final = "firmware_list_url"
+CONF_FIRMWARE_OTA_URL: Final = "firmware_ota_url"
 CONF_FIRMWARE_UPDATE_CHECK: Final = "firmware_update_check"
 CONF_GATEWAY_HOST: Final = "gateway_host"
 CONF_GATEWAYS: Final = "gateways"
@@ -157,6 +159,16 @@ DATA_POINT_YRAIN_PIEZO: Final = "yrain_piezo"
 # Defaults:
 DEFAULT_BOOLEAN_BATTERY_TRUE_VALUE: Final = 1
 DEFAULT_ENDPOINT: Final = "/data/report"
+# A plain list of the latest versions for older devices (including the V1.x generation of
+# the "EasyWeather" WiFi module in consoles like the WS2900). Asking for it reveals
+# nothing about the device:
+DEFAULT_FIRMWARE_LIST_URL = (
+    "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
+)
+
+# The service newer devices ask themselves; it needs a model, a version and a MAC:
+DEFAULT_FIRMWARE_OTA_URL = "https://ota.ecowitt.net/api/ota/v1/version/info"
+
 DEFAULT_HASS_DISCOVERY_PREFIX: Final = "homeassistant"
 DEFAULT_MQTT_PORT: Final = 1883
 DEFAULT_PORT: Final = 8080
@@ -169,6 +181,8 @@ ENV_DEFAULT_BATTERY_STRATEGY: Final = "ECOWITT2MQTT_DEFAULT_BATTERY_STRATEGY"
 ENV_DIAGNOSTICS: Final = "ECOWITT2MQTT_DIAGNOSTICS"
 ENV_DISABLE_CALCULATED_DATA: Final = "ECOWITT2MQTT_DISABLE_CALCULATED_DATA"
 ENV_ENDPOINT: Final = "ECOWITT2MQTT_ENDPOINT"
+ENV_FIRMWARE_LIST_URL: Final = "ECOWITT2MQTT_FIRMWARE_LIST_URL"
+ENV_FIRMWARE_OTA_URL: Final = "ECOWITT2MQTT_FIRMWARE_OTA_URL"
 ENV_FIRMWARE_UPDATE_CHECK: Final = "ECOWITT2MQTT_FIRMWARE_UPDATE_CHECK"
 ENV_GATEWAY_HOST: Final = "ECOWITT2MQTT_GATEWAY_HOST"
 ENV_HASS_DISCOVERY: Final = "ECOWITT2MQTT_HASS_DISCOVERY"

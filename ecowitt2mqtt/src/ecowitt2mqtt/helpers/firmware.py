@@ -21,13 +21,6 @@ from ecowitt2mqtt.errors import EcowittError
 
 DEFAULT_TIMEOUT = 10
 
-# A plain list of the latest versions for older devices (including the V1.x generation of
-# the "EasyWeather" WiFi module in consoles like the WS2900). Asking for it reveals
-# nothing about the device:
-FIRMWARE_LIST_URL = "https://download.ecowitt.net/down/filewave?v=FirwaveReadme.txt"
-
-# The service newer devices ask themselves; it needs a model, a version and a MAC:
-FIRMWARE_OTA_URL = "https://ota.ecowitt.net/api/ota/v1/version/info"
 FIRMWARE_OTA_SALT = "@ecowittnet"
 FIRMWARE_OTA_INVALID_MODEL = 40013
 FIRMWARE_OTA_UP_TO_DATE = "The firmware is up to date"
@@ -173,18 +166,22 @@ def get_firmware_from_ota_response(response: str, version: str) -> Firmware | No
     return Firmware(versions[-1], notes or None)
 
 
-async def async_get_latest_firmware(name: str, version: str) -> Firmware | None:
+async def async_get_latest_firmware(
+    name: str, version: str, list_url: str, ota_url: str
+) -> Firmware | None:
     """Get the latest firmware Ecowitt offers for a device.
 
     Args:
         name: The firmware name.
         version: The installed version (without the leading "V").
+        list_url: The URL of the firmware list.
+        ota_url: The URL of the OTA service.
 
     Returns:
         A Firmware object or None if Ecowitt doesn't know the device.
     """
     async with ClientSession(timeout=ClientTimeout(total=DEFAULT_TIMEOUT)) as session:
-        async with session.get(FIRMWARE_LIST_URL) as response:
+        async with session.get(list_url) as response:
             response.raise_for_status()
             firmware_list = await response.text(errors="replace")
         firmware = get_firmware_from_list(firmware_list, name)
@@ -195,7 +192,7 @@ async def async_get_latest_firmware(name: str, version: str) -> Firmware | None:
 
         # The signature covers the query exactly as sent, so it must not be re-encoded:
         query = get_ota_query(name, version, int(time()))
-        url = URL(f"{FIRMWARE_OTA_URL}?{query}", encoded=True)
+        url = URL(f"{ota_url.rstrip('?')}?{query}", encoded=True)
         async with session.get(url) as response:
             response.raise_for_status()
             return get_firmware_from_ota_response(
