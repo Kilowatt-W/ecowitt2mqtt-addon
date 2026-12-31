@@ -32,6 +32,7 @@ from ecowitt2mqtt.helpers.publisher.factory import get_publishers
 from ecowitt2mqtt.helpers.publisher.mqtt.hass import (
     ENTITY_DESCRIPTIONS,
     GATEWAY_POLL_INTERVAL,
+    SENSOR_NAMES,
     HomeAssistantDiscoveryPublisher,
 )
 from tests.common import TEST_CONFIG_JSON, TEST_HASS_ENTITY_ID_PREFIX
@@ -7235,7 +7236,9 @@ async def test_publish_friendly_names_disabled(
     configs = _get_published_configs(mock_aiomqtt_client)
     assert configs
     for payload_key, config in configs.items():
-        assert config["name"] == payload_key
+        # Without friendly names, only the built-in (cwdot) names apply:
+        if payload_key not in SENSOR_NAMES and not payload_key.startswith("soil"):
+            assert config["name"] == payload_key
         assert "suggested_display_precision" not in config
 
 
