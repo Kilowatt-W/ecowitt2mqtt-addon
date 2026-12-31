@@ -33,6 +33,7 @@ schema:
   diagnostics: "bool"
   disable_calculated_data: "bool"
   endpoint: "str?"
+  firmware_update_check: "bool?"
   gateway_host: "str?"
   hass_discovery_prefix: "str?"
   hass_discovery_friendly_names: "bool?"
@@ -62,4 +63,4 @@ services:
   - "mqtt:want"
 slug: ecowitt2mqtt
 url: "https://github.com/Kilowatt-W/ecowitt2mqtt-addon/tree/master/ecowitt2mqtt"
-version: "2026.12.3"
+version: "2026.12.4"

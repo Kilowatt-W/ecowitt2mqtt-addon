@@ -1,3 +1,9 @@
+# 2026.12.4 (Kilowatt-W)
+
+- New option (off by default): `firmware_update_check` asks Ecowitt once a day for the
+  latest station firmware and shows it as an update entity. Nothing is installed.
+  Lookup based on findings from CumulusMX, foshkplugin and broomix/ecowitt-tools
+
 # 2026.12.3 (Kilowatt-W)
 
 - New option (off by default): `illuminance_sensor` adds a separate lux sensor

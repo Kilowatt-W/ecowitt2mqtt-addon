@@ -14,6 +14,12 @@ configuration:
     description: >-
       Add a separate illuminance sensor in lux next to solar radiation. The
       existing solar radiation sensor stays as it is.
+  firmware_update_check:
+    name: Firmware update check
+    description: >-
+      Ask Ecowitt's update servers once a day for the latest station firmware and
+      show it in Home Assistant. Never installs anything. Unofficial interface;
+      see the documentation for what is sent.
   gateway_host:
     name: Gateway host
     description: >-

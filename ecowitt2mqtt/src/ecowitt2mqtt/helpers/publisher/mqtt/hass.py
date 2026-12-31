@@ -109,6 +109,12 @@ from ecowitt2mqtt.helpers.calculator.battery import (
     get_battery_strategy,
 )
 from ecowitt2mqtt.helpers.device import Device
+from ecowitt2mqtt.helpers.firmware import (
+    Firmware,
+    FirmwareError,
+    async_get_latest_firmware,
+    parse_station_type,
+)
 from ecowitt2mqtt.helpers.gateway import async_get_soil_channel_names
 from ecowitt2mqtt.helpers.publisher.mqtt import MqttPublisher, generate_mqtt_payload
 from ecowitt2mqtt.helpers.publisher.mqtt.names import get_friendly_name
@@ -149,6 +155,7 @@ class Platform(StrEnum):
 
     BINARY_SENSOR = "binary_sensor"
     SENSOR = "sensor"
+    UPDATE = "update"
 
 
 class StateClass(StrEnum):
@@ -582,6 +589,13 @@ SOIL_PAYLOAD_KEY_REGEX = re.compile(r"(?P<prefix>.+?)(?P<channel>\d+)")
 # Seconds between polls of the gateway for its soil channel names:
 GATEWAY_POLL_INTERVAL = 12 * 60 * 60
 
+# Seconds between firmware lookups and before a failed lookup is retried:
+FIRMWARE_CHECK_INTERVAL = 24 * 60 * 60
+FIRMWARE_RETRY_INTERVAL = 60 * 60
+
+# The (made up) payload key that identifies the firmware update entity:
+FIRMWARE_KEY = "firmware"
+
 # Home Assistant only accepts certain units of measurement for certain device classes,
 # so data points whose output unit is user-selectable can't rely on a static device
 # class. A None value means Home Assistant has no device class that accepts that unit,
@@ -629,6 +643,10 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
         self._discovery_infos: dict[str, HassDiscoveryInfo] = {}
         self._soil_channel_names: dict[str, str] = {}
         self._soil_channel_names_polled_at: float | None = None
+        self._firmware: Firmware | None = None
+        self._firmware_checked_station_type: str | None = None
+        self._firmware_next_check_at = 0.0
+        self._firmware_task: asyncio.Task[Firmware | None] | None = None
 
     async def _async_poll_soil_channel_names(self) -> None:
         """Poll the gateway for its soil channel names when they are stale.
@@ -659,6 +677,118 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
 
         LOGGER.debug("Soil channel names from gateway: %s", self._soil_channel_names)
         self._soil_channel_names_polled_at = now
+
+    def _check_firmware(self, station_type: str) -> tuple[str, Firmware] | None:
+        """Check for the latest firmware when the last check is stale.
+
+        The lookup runs in the background so that it never delays the weather data; its
+        result is picked up by a later payload.
+
+        Args:
+            station_type: The device's station type, which has the installed version.
+
+        Returns:
+            The installed version and the latest firmware (None if either is unknown).
+        """
+        if not self._config.firmware_update_check:
+            return None
+
+        now = monotonic()
+
+        if self._firmware_task and self._firmware_task.done():
+            task, self._firmware_task = self._firmware_task, None
+            try:
+                self._firmware = task.result()
+            except (ClientError, FirmwareError, OSError, ValueError) as err:
+                LOGGER.warning(
+                    "Unable to check for firmware updates: %s", err or type(err)
+                )
+                self._firmware_next_check_at = now + FIRMWARE_RETRY_INTERVAL
+            else:
+                if self._firmware:
+                    LOGGER.info(
+                        "Latest firmware from Ecowitt: %s (installed: %s)",
+                        self._firmware.version,
+                        self._firmware_checked_station_type,
+                    )
+                else:
+                    LOGGER.warning(
+                        "Ecowitt's update servers don't know this device: %s",
+                        self._firmware_checked_station_type,
+                    )
+
+        if (parsed := parse_station_type(station_type)) is None:
+            return None
+        name, version = parsed
+
+        if self._firmware_task is None and (
+            # A different station type means that the firmware was just updated:
+            station_type != self._firmware_checked_station_type
+            or now >= self._firmware_next_check_at
+        ):
+            self._firmware_checked_station_type = station_type
+            self._firmware_next_check_at = now + FIRMWARE_CHECK_INTERVAL
+            self._firmware_task = asyncio.create_task(
+                async_get_latest_firmware(name, version)
+            )
+
+        if self._firmware is None:
+            return None
+        return version, self._firmware
+
+    def _get_firmware_messages(
+        self, device: Device, version: str, firmware: Firmware
+    ) -> list[tuple[str, CalculatedValueType | dict[str, str], bool]]:
+        """Get the MQTT messages that make up the firmware update entity.
+
+        There's deliberately no command topic: Home Assistant can show the update, but
+        can't install it.
+
+        Args:
+            device: The device.
+            version: The installed version.
+            firmware: The latest firmware.
+
+        Returns:
+            A list of topics, payloads and whether the message must be retained.
+        """
+        base_topic = (
+            f"{self._config.hass_discovery_prefix}/{Platform.UPDATE}"
+            f"/{device.unique_id}/{FIRMWARE_KEY}"
+        )
+        discovery = HassDiscoveryInfo(
+            availability_topic=f"{base_topic}/availability",
+            config_topic=f"{base_topic}/config",
+            device=self._get_discovery_device(device),
+            device_class="firmware",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            json_attributes_topic=f"{base_topic}/attributes",
+            name="Firmware",
+            retain=self._config.mqtt_retain,
+            state_topic=f"{base_topic}/state",
+            unique_id=f"{device.unique_id}_{FIRMWARE_KEY}",
+        )
+        if prefix := self._config.hass_entity_id_prefix:
+            discovery.default_entity_id = f"{Platform.UPDATE}.{prefix}_{FIRMWARE_KEY}"
+
+        state = {"installed_version": version, "latest_version": firmware.version}
+        if firmware.notes:
+            state["release_summary"] = firmware.notes
+
+        messages: list[tuple[str, CalculatedValueType | dict[str, str], bool]] = []
+        if self._discovery_infos.get(discovery.unique_id) != discovery:
+            self._discovery_infos[discovery.unique_id] = discovery
+            config = {k: v for k, v in asdict(discovery).items() if v is not None}
+            messages.append((discovery.config_topic, config, True))
+        messages.append(
+            (
+                discovery.availability_topic,
+                AVAILABILITY_ONLINE,
+                self._config.mqtt_retain,
+            )
+        )
+        messages.append((discovery.state_topic, state, self._config.mqtt_retain))
+        return messages
 
     def _get_data_point_key(
         self, payload_key: str, data_point: CalculatedDataPoint
@@ -745,6 +875,16 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
 
         return None
 
+    def _get_discovery_device(self, device: Device) -> HassDiscoveryDevice:
+        """Get the discovery payload's device."""
+        return HassDiscoveryDevice(
+            identifiers=[device.unique_id],
+            manufacturer=device.manufacturer,
+            model=device.model,
+            name=device.name,
+            sw_version=device.station_type,
+        )
+
     def _get_discovery_info(
         self, device: Device, payload_key: str, data_point: CalculatedDataPoint
     ) -> HassDiscoveryInfo:
@@ -757,13 +897,7 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
         discovery = HassDiscoveryInfo(
             availability_topic=f"{base_topic}/availability",
             config_topic=f"{base_topic}/config",
-            device=HassDiscoveryDevice(
-                identifiers=[device.unique_id],
-                manufacturer=device.manufacturer,
-                model=device.model,
-                name=device.name,
-                sw_version=device.station_type,
-            ),
+            device=self._get_discovery_device(device),
             json_attributes_topic=f"{base_topic}/attributes",
             name=self._get_name(payload_key),
             retain=self._config.mqtt_retain,
@@ -868,6 +1002,18 @@ class HomeAssistantDiscoveryPublisher(MqttPublisher):  # pylint: disable=too-few
                             topic,
                             payload=generate_mqtt_payload(payload),
                             retain=self._config.mqtt_retain,
+                        )
+                    )
+                )
+
+        if checked := self._check_firmware(processed_data.device.station_type):
+            for topic, payload, retain in self._get_firmware_messages(
+                processed_data.device, *checked
+            ):
+                tasks.append(
+                    asyncio.create_task(
+                        self._client.publish(
+                            topic, payload=generate_mqtt_payload(payload), retain=retain
                         )
                     )
                 )

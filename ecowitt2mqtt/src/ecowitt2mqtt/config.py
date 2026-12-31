@@ -146,6 +146,7 @@ class Config(BaseModel):
     hass_discovery_friendly_names: bool = False
     hass_discovery_prefix: str = DEFAULT_HASS_DISCOVERY_PREFIX
     hass_entity_id_prefix: str | None = None
+    firmware_update_check: bool = False
     gateway_host: str | None = None
     sensor_name_map: dict[str, str] = {}
     hass_expire_after: int | None = None
@@ -267,6 +268,10 @@ class Config(BaseModel):
 
     validate_disable_calculated_data = field_validator(
         "disable_calculated_data", mode="before"
+    )(validate_boolean)
+
+    validate_firmware_update_check = field_validator(
+        "firmware_update_check", mode="before"
     )(validate_boolean)
 
     validate_hass_discovery = field_validator("hass_discovery", mode="before")(
